@@ -458,7 +458,7 @@ export class UI {
     if (codeInput) {
       codeInput.addEventListener('input', () => {
         codeInput.value = String(codeInput.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-        if (codeInput.value.length === 6) this.joinAsController();
+        if (codeInput.value.length >= 4) this.joinAsController();
       });
       setTimeout(() => { try { codeInput.focus(); } catch { /* ignore */ } }, 60);
     }
@@ -510,6 +510,7 @@ export class UI {
 
   async joinAsController() {
     const app = this.app;
+    if (app.remote.role === 'controller' && app.remote.channel) return;
     const input = this.root.querySelector('#rCode');
     const code = String(input && input.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length < 4) { alert('Masukkan kode room (minimal 4 huruf).'); if (input) input.focus(); return; }

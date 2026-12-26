@@ -391,7 +391,12 @@ export const ITEMS = {
   heart:       { name: 'Health Heart', nameId: 'Hati Kesehatan', desc: 'Memulihkan 1 nyawa hati (maksimal 3).', kind: 'power' },
   compass:     { name: 'Golden Compass', nameId: 'Kompas Emas', desc: 'Menandai arah item tersembunyi selama level berlangsung.', kind: 'power' },
   hammer:      { name: 'Magic Hammer', nameId: 'Palu Sihir', desc: 'Kemampuan khusus memberi +1 damage dan menghancurkan batu selama 10 detik.', kind: 'power' },
-  mystery:     { name: 'Mystery Chest', nameId: 'Peti Misteri', desc: 'Peti kejutan berisi koin, permata, atau benda ajaib.', kind: 'special' }
+  mystery:     { name: 'Mystery Chest', nameId: 'Peti Misteri', desc: 'Peti kejutan berisi koin, permata, atau benda ajaib.', kind: 'special' },
+  grow:        { name: 'Grow Mushroom', nameId: 'Tumbuh Besar', desc: 'Membesar 1.5x, +2 hati, dan +1 damage selama 12 detik.', kind: 'power', icon: 'jump' },
+  lightning:   { name: 'Lightning Strike', nameId: 'Petir', desc: 'Menyambar semua monster di layar dengan petir.', kind: 'power', icon: 'potion' },
+  invuln:      { name: 'Invulnerability', nameId: 'Anti Serangan', desc: 'Kebal terhadap semua serangan selama 8 detik.', kind: 'power', icon: 'shield' },
+  shoot:       { name: 'Blaster', nameId: 'Senjata Tembak', desc: 'Memberikan senjata tembak selama 15 detik.', kind: 'power', icon: 'compass' },
+  axe:         { name: 'Big Axe', nameId: 'Kapak Besar', desc: 'Kapak besar untuk menyerang musuh dari dekat selama 15 detik.', kind: 'power', icon: 'hammer' }
 };
 
 export const RELICS = {
@@ -405,7 +410,7 @@ export const RELICS = {
 };
 
 export function getItemInfo(id) {
-  if (ITEMS[id]) return { id, icon: id, ...ITEMS[id], relic: false };
+  if (ITEMS[id]) return { id, icon: ITEMS[id].icon || id, ...ITEMS[id], relic: false };
   if (RELICS[id]) return { id, icon: 'relic', ...RELICS[id], relic: true };
   return { id: 'coin', icon: 'coin', ...ITEMS.coin, relic: false };
 }
@@ -427,7 +432,8 @@ export const WEAPONS = [
   { id: 'sword_iron', name: 'Pedang Besi', nameId: 'Pedang Besi', desc: 'Pedang andal. +2 damage pada kemampuan khusus.', cost: 300, icon: 'hammer', bonus: 2, maxHp: 0 },
   { id: 'bow_mini', name: 'Busur Mini', nameId: 'Busur Mini', desc: 'Serangan jarak jauh tambahan saat kemampuan. +1 damage.', cost: 450, icon: 'compass', bonus: 1, maxHp: 0, ranged: true },
   { id: 'shield_big', name: 'Perisai Besar', nameId: 'Perisai Besar', desc: '+1 hati maksimal dan +1 damage kemampuan.', cost: 600, icon: 'shield', bonus: 1, maxHp: 1 },
-  { id: 'star_staff', name: 'Tongkat Bintang', nameId: 'Tongkat Bintang', desc: 'Tongkat sihir. +3 damage pada kemampuan khusus.', cost: 900, icon: 'relic', bonus: 3, maxHp: 0 }
+  { id: 'star_staff', name: 'Tongkat Bintang', nameId: 'Tongkat Bintang', desc: 'Tongkat sihir. +3 damage pada kemampuan khusus.', cost: 900, icon: 'relic', bonus: 3, maxHp: 0 },
+  { id: 'axe_big', name: 'Kapak Besar', nameId: 'Kapak Besar', desc: 'Kapak besar. +2 damage dan serangan jarak dekat.', cost: 750, icon: 'hammer', bonus: 2, maxHp: 0, melee: true }
 ];
 
 export function getWeapon(id) { return WEAPONS.find((w) => w.id === id) || null; }

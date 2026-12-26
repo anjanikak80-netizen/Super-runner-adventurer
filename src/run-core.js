@@ -141,6 +141,7 @@ export class GameRun {
       slideTimer: 0, slideDir: 1, dashHits: new Set(), smashDelay: -1, smashDone: false,
       shieldTimer: 0, shieldCharges: 0, shieldAura: 0, auraTimer: 0, auraBossCd: 0,
       speedTimer: 0, jumpTimer: 0, hammerTimer: 0, compassTimer: 0, mapTimer: 0,
+      growTimer: 0, lightningTimer: 0, invulnTimer: 0, shootTimer: 0, shootCd: 0, axeTimer: 0, axeCd: 0,
       downed: false, downedTimer: 0, out: false, reviveCount: 0, reviveFlash: 0,
       checkpointIndex: -1, safeX: startX, safeY: GROUND_Y, standingOn: null, touchingHazard: null,
       bindings: bindingsFor(this.mode, slot), switchOverlap: new Set(), trailT: 0, pickupFlash: 0,

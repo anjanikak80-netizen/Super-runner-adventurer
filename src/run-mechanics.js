@@ -234,6 +234,26 @@ export function installMechanics(GameRun) {
           p.hammerTimer = 10;
           this.toast('Palu Sihir: kemampuan +1 damage & menghancurkan batu!', '#c7d0e8');
           break;
+        case 'grow':
+          p.growTimer = Math.max(p.growTimer, 12);
+          p.hp = Math.min(p.maxHp, p.hp + 2);
+          this.toast('Tumbuh Besar: ukuran +50% dan +2 hati!', '#8ef0a1');
+          break;
+        case 'lightning':
+          this.castLightning(p);
+          break;
+        case 'invuln':
+          p.invulnTimer = Math.max(p.invulnTimer, 8);
+          this.toast('Anti Serangan: kebal 8 detik!', '#7df3ff');
+          break;
+        case 'shoot':
+          p.shootTimer = Math.max(p.shootTimer, 15);
+          this.toast('Senjata Tembak: tekan aksi untuk menembak!', '#ffd166');
+          break;
+        case 'axe':
+          p.axeTimer = Math.max(p.axeTimer, 15);
+          this.toast('Kapak Besar: tekan aksi untuk menyerang musuh!', '#c7d0e8');
+          break;
         case 'mystery':
           this.creditItem('mystery');
           this.openMysteryChest(p);
@@ -244,6 +264,72 @@ export function installMechanics(GameRun) {
       this.spawnParticles(p.x, p.y - 54, { count: 15, colors: [info.relic ? '#ffe27a' : '#fffbe0', '#7df3ff', '#ff8bd0', p.char.colors.main], speed: 210, life: 0.65, size: 5, gravity: 110, type: 'star' });
       this.playSfx('power', 'power', 0.08);
       this.floatText(p.x, p.y - 104, info.nameId, '#fff6dc', 16);
+      this.updateMissions();
+    },
+
+    castLightning(p) {
+      const targets = [...this.monsters, ...(this.boss ? [this.boss] : []), ...(this.bossMinions || [])];
+      let hit = 0;
+      for (const m of targets) {
+        if (!m || m.dead) continue;
+        if (m.x < this.camX - 60 || m.x > this.camX + VIEW_W + 60) continue;
+        const dmg = 2 + (p.hammerTimer > 0 ? 1 : 0);
+        m.hp -= dmg;
+        m.flash = 0.35;
+        this.spawnParticles(m.x, m.y - 20, { count: 12, colors: ['#ffe27a', '#fffbe0', '#ff9b4a'], speed: 260, life: 0.5, size: 5, gravity: 120, type: 'star' });
+        this.floatText(m.x, m.y - 40, `-${dmg}`, '#ffe27a', 16);
+        hit++;
+        if (m.hp <= 0) {
+          if (m === this.boss) { this.bossHp = 0; }
+          else { m.dead = true; m.deadTimer = 0.6; this.playSfx('monster_die'); }
+        }
+      }
+      // lightning visual particles along screen
+      for (let i = 0; i < 6; i++) {
+        this.spawnParticles(this.camX + (i + 0.5) * (VIEW_W / 6), 0, { count: 8, colors: ['#ffe27a', '#ffffff'], speed: 60, life: 0.4, size: 4, gravity: 0, type: 'star' });
+      }
+      this.playSfx('hit');
+      this.addShake(8, 0.3);
+      this.toast(`Petir menyambar ${hit} musuh!`, '#ffe27a');
+      this.updateMissions();
+    },
+
+    fireShot(p) {
+      const dir = p.facing || 1;
+      const dmg = 1 + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
+      this.pProj.push({ x: p.x + dir * 30, y: p.y - 50, vx: dir * 620, vy: -60, r: 9, kind: 'fireball', damage: dmg, life: 2.2, rot: 0, owner: p });
+      // reuse pProj? It's star projectiles; check if they damage monsters. Need separate projectile list. Let's use eProj? No. Add to a new array this.playerShots.
+      this.playerShots = this.playerShots || [];
+      this.playerShots.push({ x: p.x + dir * 30, y: p.y - 50, vx: dir * 620, vy: -40, r: 10, kind: 'fireball', damage: dmg, life: 2.0, rot: 0, owner: p });
+      // remove the pProj duplicate push above by not... too late; keep pProj for visual? pProj renders stars. Remove first push.
+      this.pProj.pop();
+      this.spawnParticles(p.x + dir * 20, p.y - 50, { count: 6, colors: ['#ffb347', '#fff6dc'], speed: 180, life: 0.35, size: 4, gravity: 20, type: 'star' });
+      this.playSfx('hit');
+    },
+
+    swingAxe(p) {
+      const dir = p.facing || 1;
+      const dmg = 2 + (p.weaponBonus || 0);
+      const cx = p.x + dir * 46;
+      const cy = p.y - 40;
+      const targets = [...this.monsters, ...(this.boss ? [this.boss] : []), ...(this.bossMinions || [])];
+      let hit = 0;
+      for (const m of targets) {
+        if (!m || m.dead) continue;
+        if (Math.abs(m.x - cx) < 62 && Math.abs(m.y - cy) < 70) {
+          m.hp -= dmg;
+          m.flash = 0.3;
+          m.vx = dir * 220;
+          hit++;
+          if (m.hp <= 0) {
+            if (m === this.boss) this.bossHp = 0; else { m.dead = true; m.deadTimer = 0.6; this.playSfx('monster_die'); }
+          }
+        }
+      }
+      this.spawnParticles(cx, cy, { count: 14, colors: ['#c7d0e8', '#ffffff', '#ffd166'], speed: 240, life: 0.4, size: 5, gravity: 80, type: 'star' });
+      this.playSfx('hit');
+      this.addShake(4, 0.18);
+      this.toast(`Kapak Besar mengenai ${hit} musuh!`, '#c7d0e8');
       this.updateMissions();
     },
 
@@ -485,6 +571,7 @@ export function installMechanics(GameRun) {
     damagePlayer(p, dmg, sourceX, source = 'hit') {
       if (!p || p.out || p.downed || this.state !== 'playing') return false;
       if (p.invuln > 0) return false;
+      if (p.invulnTimer > 0) return false;
       if (p.abilityActive > 0 && p.charId === 'max') return false;
       if (p.slideTimer > 0) return false;
       if (p.shieldCharges > 0 && p.shieldTimer > 0) {

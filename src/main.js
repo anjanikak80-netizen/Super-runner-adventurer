@@ -237,6 +237,7 @@ function onArcadeRunEnd(res) {
   app.lastResult = res;
   ui.hideHud();
   if (!res.completed) click('defeat_jingle');
+  app.run = null; app.paused = false;
   ui.show('arcadeResult', { summary: res, index: ar.index });
   syncInput();
 }
@@ -263,9 +264,11 @@ function onRunEnd(res) {
     applyCompleteResult(res);
     ui.hideHud();
     click('unlock');
+    app.run = null; app.paused = false;
     ui.show('result', { summary: res });
   } else {
     ui.hideHud();
+    app.run = null; app.paused = false;
     ui.show('gameover', { summary: res });
   }
   syncInput();
@@ -1010,12 +1013,18 @@ function loop(now) {
   syncInput();
   const run = app.run;
   if (run) {
-    if (app.screen === 'game' && !app.paused && !run.ended) {
-      run.update(dt);
-      input.endFrame();
-      if (app.screen === 'game') ui.updateHud(run, dt);
+    if (!run.ended) {
+      if (app.screen === 'game' && !app.paused) {
+        run.update(dt);
+        input.endFrame();
+        if (app.screen === 'game') ui.updateHud(run, dt);
+      } else if (run.state === 'winning' || run.state === 'gameover') {
+        // Tetap jalankan timer kemenangan/kekalahan walau layar sudah berpindah,
+        // agar hasil akhir (finalizeOutcome) selalu terpanggil dan tidak macet.
+        run.update(dt);
+      }
     }
-    run.render(ctx);
+    if (app.run === run) run.render(ctx);
   } else {
     renderAttract(clock);
   }

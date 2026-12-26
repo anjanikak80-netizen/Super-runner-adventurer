@@ -49,6 +49,7 @@ export function installPhysics(GameRun) {
       this.updateMonsters(dt);
       this.updateInteractions(dt);
       this.updateEnemyProjectiles(dt);
+      this.updatePlayerShots(dt);
       this.updateFlyCoins(dt);
       this.updateFallHazards(dt);
       this.updateChests(dt);
@@ -91,6 +92,12 @@ export function installPhysics(GameRun) {
       if (p.speedTimer > 0) p.speedTimer = Math.max(0, p.speedTimer - dt);
       if (p.jumpTimer > 0) p.jumpTimer = Math.max(0, p.jumpTimer - dt);
       if (p.hammerTimer > 0) p.hammerTimer = Math.max(0, p.hammerTimer - dt);
+      if (p.growTimer > 0) p.growTimer = Math.max(0, p.growTimer - dt);
+      if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+      if (p.shootTimer > 0) p.shootTimer = Math.max(0, p.shootTimer - dt);
+      if (p.shootCd > 0) p.shootCd = Math.max(0, p.shootCd - dt);
+      if (p.axeTimer > 0) p.axeTimer = Math.max(0, p.axeTimer - dt);
+      if (p.axeCd > 0) p.axeCd = Math.max(0, p.axeCd - dt);
       if (p.shieldAura > 0) p.shieldAura = Math.max(0, p.shieldAura - dt);
       if (p.shieldTimer > 0) {
         p.shieldTimer -= dt;
@@ -135,8 +142,17 @@ export function installPhysics(GameRun) {
       const actionPressed = inp.wasPressed(B.action);
 
       if (actionPressed) {
-        if (dir !== 0 && p.onGround && p.slideTimer <= 0) this.startSlide(p, dir);
-        else this.useAbility(p);
+        if (p.shootTimer > 0 && p.shootCd <= 0) {
+          this.fireShot(p);
+          p.shootCd = 0.32;
+        } else if (p.axeTimer > 0 && p.axeCd <= 0) {
+          this.swingAxe(p);
+          p.axeCd = 0.45;
+        } else if (dir !== 0 && p.onGround && p.slideTimer <= 0) {
+          this.startSlide(p, dir);
+        } else {
+          this.useAbility(p);
+        }
       }
 
       // ----- jump / swim -----
@@ -504,6 +520,36 @@ export function installPhysics(GameRun) {
         if (e.life <= 0) e.gone = true;
       }
       if (this.eProj.some((e) => e.gone)) this.eProj = this.eProj.filter((e) => !e.gone);
+    },
+
+    updatePlayerShots(dt) {
+      if (!this.playerShots) return;
+      for (const s of this.playerShots) {
+        if (s.gone) continue;
+        s.life -= dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 200 * dt;
+        s.rot = (s.rot || 0) + dt * 8;
+        // hit monsters/boss
+        const targets = [...this.monsters, ...(this.boss ? [this.boss] : []), ...(this.bossMinions || [])];
+        for (const m of targets) {
+          if (!m || m.dead) continue;
+          if (Math.abs(m.x - s.x) < (m.w || 40) * 0.6 + s.r && Math.abs(m.y - 20 - s.y) < (m.h || 40) * 0.6 + s.r) {
+            m.hp -= s.damage || 1;
+            m.flash = 0.25;
+            this.spawnParticles(s.x, s.y, { count: 8, colors: ['#ffb347', '#fff6dc'], speed: 160, life: 0.3, size: 4, gravity: 100 });
+            s.gone = true;
+            if (m.hp <= 0) {
+              if (m === this.boss) this.bossHp = 0; else { m.dead = true; m.deadTimer = 0.6; this.playSfx('monster_die'); }
+            }
+            break;
+          }
+        }
+        if (s.gone) continue;
+        if (s.x < -80 || s.x > this.level.width + 80 || s.y < -120 || s.y > VIEW_H + 120 || s.life <= 0) s.gone = true;
+      }
+      if (this.playerShots.some((s) => s.gone)) this.playerShots = this.playerShots.filter((s) => !s.gone);
     },
 
     updateFlyCoins(dt) {

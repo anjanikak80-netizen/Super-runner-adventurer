@@ -56,6 +56,14 @@ export function installRenderFx(GameRun) {
         }
         drawTrap(ctx, tr.x, tr.y, t, armed, '#22c7c1', this.mastered);
       }
+      // ---------- player shots ----------
+      for (const s of (this.playerShots || [])) {
+        glow(ctx, s.x, s.y, 22, '#ffb347', 0.45);
+        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot || 0);
+        circle(ctx, 0, 0, s.r || 10, '#ff5e3a', '#7a2a14', 2.4);
+        circle(ctx, -2, -2, (s.r || 10) * 0.5, '#ffb347');
+        ctx.restore();
+      }
       // ---------- star projectiles ----------
       for (const s of this.pProj) {
         glow(ctx, s.x, s.y, 30, '#ffe66d', 0.5);
@@ -83,7 +91,8 @@ export function installRenderFx(GameRun) {
         else if (p.charId === 'rocky' && p.smashDelay >= 0) glowColor = '#ff8a3d';
         if (p.reviveFlash > 0) glowColor = '#8ef0a1';
         drawCharacter(ctx, p.charId, p.x, p.y, state, p.animT, {
-          facing: p.facing, glowColor, glowSize: 56, flash: p.hurtTimer > 0 ? 0.55 : 0, alpha
+          facing: p.facing, glowColor, glowSize: 56, flash: p.hurtTimer > 0 ? 0.55 : 0, alpha,
+          scale: p.growTimer > 0 ? 1.35 : 1
         });
         if (p.shieldCharges > 0 && p.shieldTimer > 0) {
           ctx.save();

@@ -605,7 +605,7 @@ function drawNova(ctx, p, t, opts) {
   }
 }
 
-const DRAWERS = { max: drawMax, luna: drawLuna, rocky: drawRocky, zippy: drawZippy, nova: drawNova };
+const DRAWERS = { max: drawRobot, luna: drawRobot, rocky: drawRobot, zippy: drawRobot, nova: drawRobot };
 
 // ---------- Aksesori pakaian (digambar di belakang / depan karakter) ----------
 function drawAccessoryBack(ctx, outfit, t) {
@@ -675,8 +675,9 @@ function drawAccessoryFront(ctx, outfit, t) {
 // ---------- Public character renderer ----------
 export function drawCharacter(ctx, charId, x, y, state, t, opts = {}) {
   const id = DRAWERS[charId] ? charId : 'max';
+  const charObj = CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
   const outfit = normalizeOutfit(opts.outfit || ACTIVE_OUTFIT);
-  const o = { ...opts, outfit };
+  const o = { ...opts, outfit, charId: id, charColors: charObj.colors };
   const facing = opts.facing === -1 ? -1 : 1;
   const baseScale = (opts.scale || 1) * (CHAR_SCALE[id] || 0.88);
   const p = animFor(state, t, id);
@@ -769,4 +770,95 @@ export function drawCharacterCard(canvas, charId, t = 0, opts = {}) {
   if (opts.grey) {
     ctx.fillStyle = 'rgba(12,10,30,0.55)'; ctx.fillRect(0, 0, w, h);
   }
+}
+
+function drawRobot(ctx, p, t, opts) {
+  const oc = outfitColors(opts.outfit || DEFAULT_OUTFIT);
+  const cc = (opts.charColors) || { main: '#7df3ff', accent: '#ffd166' };
+  const bodyMain = oc.main || cc.main || '#4da8ff';
+  const bodyHi = oc.main2 || cc.accent || '#7df3ff';
+  const dark = '#1f2a44';
+  const metal = '#9aa7c7';
+  const metalHi = '#dce3f2';
+  const accent = oc.accent || cc.accent || '#ffd166';
+  const bootA = oc.boots || '#2f3345';
+  const bootB = oc.boots2 || '#4b5068';
+  drawShadow(ctx);
+  // back rocket / thruster
+  fillRR(ctx, -26, -78, 16, 26, 6, dark, OUT, 2.6);
+  fillRR(ctx, -24, -76, 12, 22, 5, metal, OUT, 2);
+  const flame = 0.6 + 0.4 * Math.sin(t * 12);
+  ctx.save();
+  ctx.translate(-18, -52);
+  const fg = ctx.createLinearGradient(0, 0, 0, 18);
+  fg.addColorStop(0, '#fff6dc'); fg.addColorStop(0.4, '#ff9b4a'); fg.addColorStop(1, 'rgba(255,90,60,0)');
+  ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(0, 10 + flame * 6, 6, 0); ctx.closePath();
+  ctx.fillStyle = fg; ctx.fill();
+  ctx.restore();
+  // back arm
+  const armLen = 22;
+  const bx = -16 + Math.sin(p.armB) * armLen;
+  const by = -64 + Math.cos(p.armB) * armLen;
+  limb(ctx, -16, -64, -16 + Math.sin(p.armB)*armLen*0.6, -64 + Math.cos(p.armB)*armLen*0.6, 9, dark);
+  limb(ctx, -16 + Math.sin(p.armB)*armLen*0.6, -64 + Math.cos(p.armB)*armLen*0.6, bx, by, 7.5, metal);
+  circle(ctx, bx, by, 5, metalHi, OUT, 2);
+  // legs
+  const drawRobotLeg = (px, angle) => {
+    const ex = px + Math.sin(angle) * 26;
+    const ey = -38 + Math.cos(angle) * 26;
+    limb(ctx, px, -38, ex, ey, 10, dark);
+    circle(ctx, ex, ey, 5.5, metal, OUT, 2.2);
+    const ex2 = ex + Math.sin(angle) * 0.4 * 18;
+    const ey2 = ey + 18;
+    limb(ctx, ex, ey, ex2, ey2, 8, metal);
+    ctx.save();
+    ctx.translate(ex2, ey2);
+    fillRR(ctx, -9, -4, 18, 9, 4, bootA, OUT, 2.4);
+    fillRR(ctx, -9, -4, 18, 4, 2, bootB, null);
+    ctx.restore();
+  };
+  drawRobotLeg(-8, p.legB);
+  drawRobotLeg(8, p.legF);
+  // torso
+  fillRR(ctx, -16, -58, 32, 18, 7, dark, OUT, 2.8);
+  fillRR(ctx, -14, -56, 28, 14, 6, metal, OUT, 2);
+  fillRR(ctx, -20, -86, 40, 32, 10, bodyMain, OUT, 3.4);
+  fillRR(ctx, -14, -82, 28, 20, 7, bodyHi, OUT, 2.6);
+  const pulse = 0.7 + 0.3 * Math.sin(t * 4);
+  glow(ctx, 0, -72, 14, accent, 0.5 * pulse);
+  circle(ctx, 0, -72, 7, accent, OUT, 2.4);
+  circle(ctx, -1.5, -73.5, 2.2, 'rgba(255,255,255,0.7)');
+  for (let i = 0; i < 3; i++) {
+    fillRR(ctx, -18, -80 + i * 6, 4, 4, 1.5, metalHi, null);
+    fillRR(ctx, 14, -80 + i * 6, 4, 4, 1.5, metalHi, null);
+  }
+  // front arm
+  const fx = 16 + Math.sin(p.armF) * armLen;
+  const fy = -64 + Math.cos(p.armF) * armLen;
+  limb(ctx, 16, -64, 16 + Math.sin(p.armF)*armLen*0.6, -64 + Math.cos(p.armF)*armLen*0.6, 9, dark);
+  limb(ctx, 16 + Math.sin(p.armF)*armLen*0.6, -64 + Math.cos(p.armF)*armLen*0.6, fx, fy, 7.5, metal);
+  circle(ctx, fx, fy, 5, metalHi, OUT, 2);
+  // head
+  ctx.save();
+  ctx.translate(0, -92 + (p.bob || 0) * 0.3);
+  ctx.rotate((p.headTilt || 0));
+  fillRR(ctx, -6, 0, 12, 8, 3, metal, OUT, 2);
+  fillRR(ctx, -20, -26, 40, 28, 10, dark, OUT, 3.2);
+  fillRR(ctx, -18, -24, 36, 24, 9, bodyMain, OUT, 2.6);
+  const visorG = ctx.createLinearGradient(-14, -16, 14, -4);
+  visorG.addColorStop(0, '#0a1430'); visorG.addColorStop(1, '#1f3a6b');
+  fillRR(ctx, -15, -18, 30, 12, 5, visorG, OUT, 2);
+  const eyeY = -12;
+  for (const side of [-1, 1]) {
+    const ex = side * 7;
+    glow(ctx, ex, eyeY, 6, accent, 0.6);
+    circle(ctx, ex, eyeY, 3.5, accent, null);
+    circle(ctx, ex + 1, eyeY - 1, 1.2, 'rgba(255,255,255,0.85)');
+  }
+  line(ctx, 0, -26, 0, -36, metal, 2.6);
+  circle(ctx, 0, -38, 3.5, accent, OUT, 2);
+  for (let i = -2; i <= 2; i++) {
+    line(ctx, i * 4 - 2, -4, i * 4 + 2, -4, metalHi, 1.8);
+  }
+  ctx.restore();
 }
