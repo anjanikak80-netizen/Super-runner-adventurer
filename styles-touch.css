@@ -9,8 +9,8 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
 .touch-layer {
   --tc-sz: 86px;
   --tc-jump: 94px;
-  --tc-csz: 62px;
-  position: fixed; inset: 0; z-index: 60; display: none; pointer-events: none;
+  --tc-csz: 72px;
+  position: fixed; inset: 0; z-index: 9999; display: none; pointer-events: none; touch-action: none;
   font-family: var(--body);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
@@ -18,7 +18,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
 .touch-layer * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 .tc-zone {
-  position: absolute; bottom: max(12px, env(safe-area-inset-bottom));
+  position: absolute; bottom: max(28px, env(safe-area-inset-bottom));
   display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
 }
 .tc-zone.tc-left { left: max(12px, env(safe-area-inset-left)); }
@@ -34,7 +34,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
     linear-gradient(180deg, rgba(72, 54, 152, 0.92), rgba(30, 20, 74, 0.92));
   color: #fff7e6; font: 800 10.5px var(--body); letter-spacing: 0.2px; line-height: 1;
   box-shadow: 0 5px 0 rgba(8, 5, 24, 0.6), 0 10px 22px rgba(0, 0, 0, 0.36), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
-  transition: transform 0.06s ease, filter 0.06s ease, box-shadow 0.06s ease;
+  transition: none; will-change: transform;
 }
 .tc-btn svg { width: 36%; height: 36%; flex: none; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(8, 5, 24, 0.55)); }
 .tc-btn .tc-lbl { pointer-events: none; text-shadow: 0 1.5px 0 rgba(8, 5, 24, 0.75); }
@@ -84,7 +84,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
 .tc-zone.tc-right:not(.tc-coop) .tc-act { margin-bottom: 18px; }
 
 /* co-op layout: 4 buttons per player */
-.tc-zone.tc-coop { flex-direction: column; align-items: flex-start; gap: 5px; }
+.tc-zone.tc-coop { flex-direction: column; align-items: flex-start; gap: 5px; bottom: max(48px, env(safe-area-inset-bottom)); }
 .tc-zone.tc-right.tc-coop { align-items: flex-end; }
 .tc-coop-pad { display: flex; flex-direction: column; gap: 8px; }
 .tc-row { display: flex; gap: 8px; }

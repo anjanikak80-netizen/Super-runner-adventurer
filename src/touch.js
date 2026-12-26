@@ -79,8 +79,10 @@ export class TouchControls {
     this._onMove = (e) => this.onMove(e);
     this._onUp = (e) => this.onUp(e);
     this._onClick = (e) => this.onClick(e);
+    this._onPauseDown = (e) => this.onPauseDown(e);
 
     this.layer.addEventListener('pointerdown', this._onDown, { passive: false });
+    this.layer.addEventListener('pointerdown', this._onPauseDown, { passive: false, capture: true });
     this.layer.addEventListener('click', this._onClick);
     this.layer.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('pointermove', this._onMove, { passive: false });
@@ -176,11 +178,21 @@ export class TouchControls {
     if (!btn || !this.layer.contains(btn)) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     const id = e.pointerId;
     if (this.pointers.has(id)) this.release(id);
     this.pointers.set(id, { btn, code: btn.dataset.code, role: btn.dataset.role, zone: btn.dataset.zone });
     this.input.pressVirtual(btn.dataset.code, id);
     btn.classList.add('is-down');
+  }
+
+  onPauseDown(e) {
+    const p = e.target && e.target.closest ? e.target.closest('.tc-pause') : null;
+    if (!p || !this.layer.contains(p)) return;
+    e.preventDefault();
+    try { p.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    const app = this.app;
+    if (app.screen === 'game' && app.run && !app.paused && !app.run.ended) app.actions.togglePause();
   }
 
   onMove(e) {
