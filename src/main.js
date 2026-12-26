@@ -11,6 +11,7 @@ import {
 import { SoundManager } from './audio.js';
 import { Input } from './input.js';
 import { TouchControls } from './touch.js';
+import { submitArcadeScore } from './cloud.js';
 import { UI, firstAdventureLevel, suggestedWorld } from './ui.js';
 import { esc, fmtNum, getNextLevelAfter } from './ui-helpers.js';
 import { GameRun } from './run.js';
@@ -182,11 +183,18 @@ function finalizeArcadeSession() {
   const topScore = results.reduce((m, r) => Math.max(m, r.score || 0), 0);
   const date = todayLabel();
   results.forEach((r) => {
+    const bonus = (r.breakdown.finish || 0) + (r.breakdown.time || 0);
     pr.arcadeScores.push({
       name: r.name, charId: r.charId, charName: r.charName, score: r.score,
       coins: r.stats.coins, kills: r.stats.kills, treasure: r.stats.treasure, time: r.stats.time,
-      bonus: (r.breakdown.finish || 0) + (r.breakdown.time || 0),
+      bonus,
       title: { ...r.title }, date, sessionId: ar.sessionId
+    });
+    // Kirim ke papan skor online (Supabase). Gagal/offline tidak mengganggu permainan.
+    submitArcadeScore({
+      name: r.name, charId: r.charId, score: r.score, coins: r.stats.coins,
+      kills: r.stats.kills, treasure: r.stats.treasure, time: r.stats.time,
+      bonus, title: r.title && r.title.name
     });
   });
   pr.arcadeScores.sort((a, b) => b.score - a.score);

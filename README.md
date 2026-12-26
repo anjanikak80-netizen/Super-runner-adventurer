@@ -8,6 +8,7 @@
 - Mode solo, co-op lokal 2 pemain, dan arcade 2–4 pemain bergiliran.
 - Kontrol keyboard dan kontrol sentuh untuk tablet/ponsel (multi-touch).
 - Progres tersimpan otomatis di penyimpanan lokal browser.
+- Papan skor online Arcade Challenge lewat Supabase (tanpa login, nama maksimal 12 karakter).
 - Antarmuka berbahasa Indonesia.
 
 ## Cara Menjalankan
@@ -33,6 +34,15 @@ Buka `http://localhost:3000` di browser.
 - `src/` — kode game (mesin, level, karakter, musuh, audio, input, sentuh, UI).
 - `assets/fonts/` — font yang dipakai game.
 - `server.js` — server statis sederhana untuk menjalankan game.
+
+## Papan Skor Online (Supabase)
+
+Skor Arcade Challenge dikirim ke fungsi server `leaderboard` di Supabase lalu ditampilkan di menu **Papan Skor**. Kunci rahasia tidak ada di kode game: fungsi server yang menyimpan data.
+
+- Fungsi: `supabase/functions/leaderboard/index.ts` (slug `leaderboard`, verifikasi JWT dimatikan).
+- Tabel: `public.arcade_scores` dengan RLS aktif; hanya service role yang bisa mengakses.
+- Migrasi: `supabase/migrations/20261226064500_create_arcade_scores.sql`.
+- Bila internet mati, skor tetap tersimpan lokal dan papan skor online menampilkan tombol coba lagi.
 
 ## Pemeriksaan
 

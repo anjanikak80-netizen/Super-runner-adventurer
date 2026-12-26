@@ -12,6 +12,7 @@ import {
 import {
   esc, fmtNum, iconTag, paintIcons, MEDAL_EMOJI, clamp01, getNextLevelAfter
 } from './ui-helpers.js';
+import { fetchLeaderboard } from './cloud.js';
 
 const WORLD_EMOJI = ['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'];
 const WORLD_COORDS = [
@@ -484,12 +485,15 @@ export function installMenuScreens(UI) {
           <div class="section-label" style="margin-top:10px">Gelar Arcade (berdasarkan skor)</div>
           <div class="arcade-stat-chips">${ARCADE_TITLES.slice().reverse().map((t) => `<span class="chip" style="color:${t.color};border-color:${t.color};background:rgba(10,7,28,0.5)">${t.icon} ${esc(t.name)}${t.min > 0 ? ` ≥ ${fmtNum(t.min)}` : ''}</span>`).join('')}</div>`;
       }
+      const onlineSection = `<div class="section-label">🌐 Papan Skor Online</div>
+          <div id="onlineBoard"><div class="empty-panel"><span class="ee">📡</span>Memuat papan skor online…</div></div>
+          <div class="section-label" style="margin-top:14px">🏠 Papan Skor Lokal (perangkat ini)</div>`;
       this.root.innerHTML = `<div class="screen modal-screen"><div class="modal medium pop">
         <div class="modal-head">
-          <div><div class="modal-title">🏅 PAPAN SKOR ARCADE</div><div class="modal-sub">Peringkat lokal perangkat ini — tidak ada pemain online. Kumpulkan skor tertinggi dalam Arcade Challenge!</div></div>
-          <div class="brief-best"><span class="chip gold">🏆 ${pr.arcadeScores.length} skor tercatat</span><span class="chip">🎮 ${pr.stats.arcadeWins || 0} sesi dimainkan</span></div>
+          <div><div class="modal-title">🏅 PAPAN SKOR ARCADE</div><div class="modal-sub">Peringkat lokal perangkat ini dan papan skor online Arcade Challenge. Kumpulkan skor tertinggi dan masuk 10 besar!</div></div>
+          <div class="brief-best"><span class="chip gold">🏆 ${pr.arcadeScores.length} skor lokal</span><span class="chip">🎮 ${pr.stats.arcadeWins || 0} sesi dimainkan</span></div>
         </div>
-        <div class="modal-body">${body}</div>
+        <div class="modal-body">${onlineSection}${body}</div>
         <div class="modal-foot">
           <button class="btn btn-secondary" id="sbBack">← Kembali</button>
           <span class="spacer"></span>
@@ -498,6 +502,42 @@ export function installMenuScreens(UI) {
       </div></div>`;
       this.bind('#sbBack', () => app.actions.closeSub());
       this.bind('#sbArcade', () => app.actions.openArcadeSetup(app.arcadeDraft));
+      this._loadOnlineBoard();
+    },
+
+    // Online leaderboard (Supabase Edge Function). Fills #onlineBoard after render.
+    async _loadOnlineBoard() {
+      const host = () => this.root.querySelector('#onlineBoard');
+      if (!host()) return;
+      host().innerHTML = '<div class="empty-panel"><span class="ee">📡</span>Memuat papan skor online…</div>';
+      const rows = await fetchLeaderboard(10);
+      const el = host();
+      if (!el) return;
+      if (rows === null) {
+        el.innerHTML = `<div class="empty-panel"><span class="ee">📡</span>Papan skor online belum bisa dimuat. Periksa koneksi internet lalu coba lagi.<br/><button class="btn btn-ghost btn-sm" id="onlineRetry" style="margin-top:8px">🔄 Coba lagi</button></div>`;
+        this.bind('#onlineRetry', () => this._loadOnlineBoard());
+        return;
+      }
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty-panel"><span class="ee">🌐</span>Belum ada skor online. Selesaikan Arcade Challenge untuk menjadi yang pertama!</div>';
+        return;
+      }
+      const rowsHtml = rows.map((rec, i) => {
+        const title = rec.title || { name: 'Treasure Hunter', color: '#ffe9a8', icon: '💎' };
+        const ch = getCharacter(rec.charId);
+        const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1);
+        return `<tr class="${i === 0 ? 'top1' : ''}">
+          <td class="rank">${rank}</td>
+          <td><b>${esc(rec.name)}</b>${rec.date ? `<div style="font:700 10px var(--body);color:var(--muted)">${esc(rec.date)}</div>` : ''}</td>
+          <td>${esc(ch.name)}</td>
+          <td><span class="chip" style="color:${title.color};border-color:${title.color};background:rgba(10,7,28,0.5)">${title.icon || '💎'} ${esc(title.name)}</span></td>
+          <td class="sc">${fmtNum(rec.score)}</td>
+        </tr>`;
+      }).join('');
+      el.innerHTML = `<table class="score-table">
+          <thead><tr><th>#</th><th>Pemain</th><th>Karakter</th><th>Gelar</th><th style="text-align:right">Skor</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>`;
     }
   });
 }
