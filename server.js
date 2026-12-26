@@ -40,5 +40,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Super Runner Adventure is running at http://localhost:${PORT}`);
+  console.log(`Petualangan Anjani dan Nabil berjalan di http://localhost:${PORT}`);
 });

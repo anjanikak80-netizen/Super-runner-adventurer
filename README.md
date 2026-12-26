@@ -1,6 +1,6 @@
-# Super-runner-adventurer
+# Petualangan Anjani dan Nabil
 
-**Super Runner Adventure: The Lost Treasure** — game arcade petualangan untuk usia 8+ yang berjalan langsung di browser (HTML5 + Canvas 2D, tanpa pustaka luar).
+**Petualangan Anjani dan Nabil** — game arcade petualangan untuk usia 8+ yang berjalan langsung di browser (HTML5 + Canvas 2D, tanpa pustaka luar). Repositori GitHub tetap bernama `Super-runner-adventurer`.
 
 ## Fitur
 

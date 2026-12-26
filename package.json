@@ -1,9 +1,9 @@
 {
-  "name": "super-runner-adventure-the-lost-treasure",
+  "name": "petualangan-anjani-dan-nabil",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Super Runner Adventure: The Lost Treasure - arcade adventure game for ages 8+",
+  "description": "Petualangan Anjani dan Nabil - game arcade petualangan untuk usia 8+",
   "scripts": {
     "start": "node server.js",
     "check": "for f in server.js src/*.js; do node --check \"$f\" || exit 1; done && echo \"Syntax OK\""

@@ -1,5 +1,5 @@
 // ============================================================
-// SUPER RUNNER ADVENTURE: THE LOST TREASURE - Game data
+// PETUALANGAN ANJANI DAN NABIL: HARTA KARUN YANG HILANG - Game data
 // ============================================================
 
 export const VIEW_W = 1280;

@@ -18,6 +18,9 @@ const WORLD_EMOJI = ['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'
 const WORLD_COORDS = [
   [8.5, 63], [22, 36], [35.5, 58], [49, 31], [62.5, 57], [76, 33], [90.5, 58]
 ];
+// Layar ini dirender seukuran layar nyata (bukan ikut panggung 1280x720)
+// supaya teks dan tombol tetap besar serta utuh di HP dan tablet.
+const FIT_SCREENS = new Set(['menu', 'register', 'arena', 'chat']);
 
 export function firstAdventureLevel(profile) {
   for (const l of LEVELS) {
@@ -43,6 +46,15 @@ export class UI {
     this._hudCache = {};
     this._bossName = '';
     this._leaveHooks = [];
+    this.fitMode = false;
+  }
+
+  setFitMode(on) {
+    const next = !!on;
+    if (this.fitMode === next) return;
+    this.fitMode = next;
+    this.root.classList.toggle('ui-fit', next);
+    if (this.app.syncUiFit) this.app.syncUiFit();
   }
 
   // Jalankan pembersihan (langganan realtime, timer) saat layar ditinggalkan.
@@ -57,6 +69,7 @@ export class UI {
 
   hide() {
     this.runLeaveHooks();
+    this.setFitMode(false);
     this.root.innerHTML = '';
     this.current = null;
   }
@@ -68,6 +81,7 @@ export class UI {
     this.current = name;
     this.params = params;
     this.app.screen = name;
+    this.setFitMode(FIT_SCREENS.has(name));
     this.root.innerHTML = '';
     fn.call(this, params);
     paintIcons(this.root);
@@ -287,9 +301,9 @@ export class UI {
       <div class="splash-inner">
         <div class="splash-kicker">Petualangan Arcade untuk Usia 8+</div>
         <div class="game-logo">
-          <span class="gl-top">Super Runner</span>
-          <span class="gl-mid">Adventure</span>
-          <span class="gl-sub">✦ The Lost Treasure ✦</span>
+          <span class="gl-top">Petualangan</span>
+          <span class="gl-mid">Anjani dan Nabil</span>
+          <span class="gl-sub">✦ Harta Karun yang Hilang ✦</span>
         </div>
         <div class="splash-tag">${esc(STORY_INTRO)}</div>
         <div class="splash-items">${iconTag('coin', 40)}${iconTag('gem', 40)}${iconTag('map', 40)}${iconTag('compass', 40)}${iconTag('key', 40)}</div>
@@ -304,7 +318,7 @@ export class UI {
         <button class="btn btn-primary btn-lg splash-start" id="splashStart">▶ MULAI PETUALANGAN</button>
         <div class="splash-hint">Tekan <span class="key">Enter</span> atau ketuk tombol untuk memulai</div>
       </div>
-      <div class="splash-foot">Super Runner Adventure: The Lost Treasure • Disimpan otomatis di perangkatmu • Multiplayer lokal (satu perangkat)</div>
+      <div class="splash-foot">Petualangan Anjani dan Nabil • Disimpan otomatis di perangkatmu • Multiplayer lokal (satu perangkat)</div>
     </div>`;
     this.bind('#splashStart', () => this.app.actions.enterMenu());
   }
@@ -328,9 +342,9 @@ export class UI {
     this.root.innerHTML = `<div class="screen menu">
       <div class="menu-left">
         <div class="menu-logo"><div class="game-logo">
-          <span class="gl-top">Super Runner</span>
-          <span class="gl-mid">Adventure</span>
-          <span class="gl-sub">✦ The Lost Treasure ✦</span>
+          <span class="gl-top">Petualangan</span>
+          <span class="gl-mid">Anjani dan Nabil</span>
+          <span class="gl-sub">✦ Harta Karun yang Hilang ✦</span>
         </div></div>
         <div class="menu-list">
           ${btn('mPlay', '🚀', 'PLAY', 'Mulai petualangan solo', 'primary')}

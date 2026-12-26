@@ -780,7 +780,7 @@ export function installMenuScreens(UI) {
                 <button class="btn btn-primary btn-wide btn-lg" id="arenaCreate" style="margin-top:8px">➕ Buat Arena Tim</button>
                 <div class="section-label" style="margin-top:12px">🔑 Gabung dengan Kode</div>
                 <div class="arena-inline">
-                  <input id="arenaCodeInput" class="arena-input" type="text" maxlength="10" placeholder="Kode arena, contoh: AB12CD" />
+                  <input id="arenaCodeInput" class="arena-input" type="text" maxlength="10" placeholder="Kode arena" />
                   <button class="btn btn-secondary" id="arenaJoinCode">Gabung</button>
                 </div>
                 <div class="section-label" style="margin-top:12px">🤝 Main Berdua di Satu Perangkat</div>
@@ -875,7 +875,7 @@ export function installMenuScreens(UI) {
           ${arena.status === 'open' ? `<div class="panel arena-share">
             <div class="section-label">🔗 Link Undangan untuk Teman</div>
             <div class="arena-inline">
-              <input id="arenaLink" class="arena-input" type="text" readonly value="${esc(shareUrl)}" aria-label="Link arena" />
+              <div id="arenaLink" class="arena-link-box" aria-label="Link arena">${esc(shareUrl)}</div>
               <button class="btn btn-primary" id="arenaCopy">📋 Salin Link</button>
             </div>
             <div class="muted" style="font:700 11px var(--body);margin-top:6px">Teman yang membuka link ini cukup mengisi nama dan asal sekolah untuk langsung bergabung.</div>
@@ -960,11 +960,16 @@ export function installMenuScreens(UI) {
       this.bind('#arenaLeave', () => app.actions.leaveArenaView());
       if (isCaptain) this.bind('#arenaClose', () => app.actions.closeCurrentArena());
       this.bind('#arenaCopy', async () => {
-        const inp = this.root.querySelector('#arenaLink');
         const notice = this.root.querySelector('#arenaNotice');
         let done = false;
         try { await navigator.clipboard.writeText(shareUrl); done = true; } catch { /* coba cara lain */ }
-        if (!done && inp) { try { inp.focus(); inp.select(); inp.setSelectionRange(0, 9999); done = document.execCommand('copy'); } catch { done = false; } }
+        if (!done) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select(); done = document.execCommand('copy'); ta.remove();
+          } catch { done = false; }
+        }
         if (notice) notice.textContent = done ? 'Link arena disalin! Bagikan ke temanmu.' : 'Salin manual link ini: ' + shareUrl;
       });
       const clickRefresh = async () => {

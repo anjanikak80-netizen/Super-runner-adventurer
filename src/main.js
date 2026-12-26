@@ -1,5 +1,5 @@
 // ============================================================
-// SUPER RUNNER ADVENTURE: THE LOST TREASURE - main app bootstrap
+// PETUALANGAN ANJANI DAN NABIL: HARTA KARUN YANG HILANG - main app bootstrap
 // ============================================================
 import {
   VIEW_W, VIEW_H, GROUND_Y, WORLDS, LEVELS, ARCADE_CONFIG, getCharacter, getArcadeTitle, getItemInfo, WEAPONS, getWeapon, DEFAULT_OUTFIT
@@ -938,9 +938,34 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ---------- layout & main loop ----------
+// Layar modal tertentu (daftar, arena tim, chat) dibuat memenuhi layar nyata
+// dan tidak ikut mengecil bersama panggung game, supaya tetap terbaca di HP/tablet.
+function syncUiFit() {
+  const fit = !!(ui && ui.fitMode);
+  document.body.classList.toggle('ui-viewport-fit', fit);
+  const el = ui && ui.root;
+  if (!el) return;
+  if (!fit) {
+    el.style.left = ''; el.style.top = ''; el.style.width = ''; el.style.height = '';
+    el.style.right = ''; el.style.bottom = ''; el.style.transform = ''; el.style.transformOrigin = '';
+    return;
+  }
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const s = Math.min(vw / VIEW_W, vh / VIEW_H) || 1;
+  el.style.right = 'auto'; el.style.bottom = 'auto';
+  el.style.left = ((VIEW_W - vw / s) / 2) + 'px';
+  el.style.top = ((VIEW_H - vh / s) / 2) + 'px';
+  el.style.width = vw + 'px';
+  el.style.height = vh + 'px';
+  el.style.transformOrigin = '0 0';
+  el.style.transform = `scale(${1 / s})`;
+}
+app.syncUiFit = syncUiFit;
+
 function resize() {
   const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
   stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  syncUiFit();
 }
 window.addEventListener('resize', resize);
 resize();

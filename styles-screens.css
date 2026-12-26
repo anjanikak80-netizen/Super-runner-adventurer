@@ -1,5 +1,5 @@
 /* ============================================================
-   SUPER RUNNER ADVENTURE - sub screens, modals & arcade UI
+   PETUALANGAN ANJANI DAN NABIL - sub screens, modals & arcade UI
    ============================================================ */
 .chip.mood-chip { background: rgba(40, 30, 90, 0.8); color: #ffe9b8; border-color: rgba(255, 226, 122, 0.35); }
 
@@ -455,6 +455,7 @@
 /* ---------- Pendaftaran pemain & Arena Tim ---------- */
 .field-label { display: block; font: 800 12px var(--body); letter-spacing: 0.4px; color: #ffe27a; margin: 8px 0 4px; }
 .arena-input { width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(125, 243, 255, 0.35); background: rgba(18, 12, 45, 0.8); color: #fff; font: 700 14px var(--body); outline: none; }
+.arena-link-box { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(125, 243, 255, 0.3); background: rgba(18, 12, 45, 0.8); color: #bfeaff; font: 700 12px var(--body); line-height: 1.4; word-break: break-all; -webkit-user-select: text; user-select: text; }
 .arena-input:focus { border-color: #7df3ff; box-shadow: 0 0 0 3px rgba(125, 243, 255, 0.18); }
 .arena-input[readonly] { color: #bfeaff; font-size: 12px; }
 .arena-invite { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 226, 122, 0.45); background: rgba(255, 226, 122, 0.1); font: 800 13px var(--body); color: #ffe9a8; margin-bottom: 8px; line-height: 1.4; }
@@ -477,3 +478,56 @@
 .arena-total { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 226, 122, 0.1); border: 1px solid rgba(255, 226, 122, 0.35); font: 800 13px var(--body); color: #ffe27a; text-align: center; }
 .arena-foot { flex-wrap: wrap; row-gap: 8px; }
 @media (max-width: 900px) { .arena-grid { grid-template-columns: 1fr; } .arena-foot .spacer { display: none; } .arena-foot { justify-content: center; } }
+
+/* ---------- Layar modal seukuran layar nyata (HP & tablet) ---------- */
+body.ui-viewport-fit #stage { overflow: visible; }
+.ui-fit .screen.modal-screen {
+  background: rgba(7, 5, 20, 0.9);
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+.ui-fit .modal { max-height: 100%; padding: 14px 16px; }
+.ui-fit .modal-head { flex-wrap: wrap; row-gap: 8px; }
+.ui-fit .modal-head > div { min-width: 0; max-width: 100%; }
+.ui-fit .modal-head .brief-best { justify-content: flex-start !important; max-width: 100%; }
+.ui-fit .modal-head .chip { white-space: normal; overflow-wrap: anywhere; max-width: 100%; height: auto; }
+.ui-fit .modal-title { font-size: clamp(21px, 5vw, 27px); overflow-wrap: anywhere; }
+.ui-fit .modal-sub { font-size: clamp(12.5px, 3.2vw, 14.5px); overflow-wrap: anywhere; }
+.ui-fit .modal-body { overflow-x: hidden; }
+.ui-fit .modal-foot { flex-wrap: wrap; row-gap: 8px; }
+.ui-fit .modal-foot .spacer { min-width: 0; }
+.ui-fit .modal-foot .btn { white-space: normal; text-align: center; line-height: 1.15; }
+.ui-fit .btn { white-space: normal; max-width: 100%; }
+.ui-fit .arena-inline .arena-input { min-width: 0; }
+.ui-fit .arena-input { font-size: 16px; } /* cegah zoom otomatis saat mengetik di iPhone */
+.ui-fit .arena-desc { line-height: 1.55; }
+.ui-fit .arena-step { min-width: 0; }
+.ui-fit .arena-grid > * { min-width: 0; }
+
+/* Chat: daftar pesan menggulir sendiri, kolom ketik selalu terlihat */
+.ui-fit .chat-modal { height: 100%; max-height: 690px; }
+.ui-fit .chat-modal .modal-body { overflow: hidden; }
+.ui-fit .chat-modal #chatMessages { flex: 1 1 0 !important; min-height: 90px !important; max-height: none !important; }
+.ui-fit .chat-modal .modal-body > .muted { flex: none; }
+.ui-fit #chatInput { min-width: 0; font-size: 16px; } /* kolom ketik boleh menyempit; 16px cegah zoom di iPhone */
+
+@media (max-width: 640px) {
+  .ui-fit .modal { border-radius: 18px; padding: 12px 12px; }
+  .ui-fit .modal-foot { justify-content: stretch; }
+  .ui-fit .modal-foot .btn { flex: 1 1 auto; padding: 10px 14px; font-size: 15px; }
+  .ui-fit .modal-foot .btn-lg { padding: 11px 16px; font-size: 17px; }
+  .ui-fit .modal-foot .spacer { display: none; }
+  .ui-fit .arena-foot { justify-content: stretch; }
+  .ui-fit .arena-item { flex-wrap: wrap; }
+  .ui-fit .arena-item .btn { flex: 1 1 100%; }
+  .ui-fit .arena-inline .btn { flex: 1 1 auto; }
+  .ui-fit .arena-link-box { flex: 1 1 100%; }
+  .ui-fit .arena-inline .arena-input { flex: 1 1 100%; }
+  .ui-fit .arena-item-title { font-size: 13.5px; }
+}
+@media (max-height: 520px) {
+  .ui-fit .chat-modal .modal-body > .muted { display: none; }
+  .ui-fit .modal-head { margin-bottom: 6px; }
+  .ui-fit .modal-foot { margin-top: 7px; }
+  .ui-fit .modal-title { font-size: 21px; }
+  .ui-fit .modal-sub { font-size: 12.5px; }
+}
