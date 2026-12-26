@@ -1,0 +1,169 @@
+/* ============================================================
+   Touch controls for tablets and phones
+   Buttons live in the browser viewport (not inside the scaled
+   stage), so they stay thumb-sized on every screen.
+   ============================================================ */
+html, body { touch-action: manipulation; overscroll-behavior: none; }
+#stage { -webkit-user-select: none; user-select: none; }
+
+.touch-layer {
+  --tc-sz: 86px;
+  --tc-jump: 94px;
+  --tc-csz: 62px;
+  position: fixed; inset: 0; z-index: 60; display: none; pointer-events: none;
+  font-family: var(--body);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.touch-layer.is-on { display: block; }
+.touch-layer * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+.tc-zone {
+  position: absolute; bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
+}
+.tc-zone.tc-left { left: max(12px, env(safe-area-inset-left)); }
+.tc-zone.tc-right { right: max(12px, env(safe-area-inset-right)); }
+
+.tc-btn {
+  pointer-events: auto; touch-action: none; -webkit-appearance: none; appearance: none;
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; width: var(--tc-sz); height: var(--tc-sz); padding: 0; margin: 0; flex: none;
+  border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.38);
+  background:
+    radial-gradient(circle at 36% 24%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, rgba(72, 54, 152, 0.92), rgba(30, 20, 74, 0.92));
+  color: #fff7e6; font: 800 10.5px var(--body); letter-spacing: 0.2px; line-height: 1;
+  box-shadow: 0 5px 0 rgba(8, 5, 24, 0.6), 0 10px 22px rgba(0, 0, 0, 0.36), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+  transition: transform 0.06s ease, filter 0.06s ease, box-shadow 0.06s ease;
+}
+.tc-btn svg { width: 36%; height: 36%; flex: none; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(8, 5, 24, 0.55)); }
+.tc-btn .tc-lbl { pointer-events: none; text-shadow: 0 1.5px 0 rgba(8, 5, 24, 0.75); }
+.tc-btn.is-down {
+  transform: scale(0.92) translateY(4px); filter: brightness(1.3);
+  box-shadow: 0 1px 0 rgba(8, 5, 24, 0.6), 0 0 26px rgba(255, 220, 140, 0.55), inset 0 0 16px rgba(255, 255, 255, 0.28);
+}
+
+/* movement pad (cool blue) */
+.tc-dir {
+  border-color: rgba(170, 226, 255, 0.55);
+  background:
+    radial-gradient(circle at 36% 24%, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, rgba(56, 112, 206, 0.94), rgba(25, 44, 122, 0.94));
+}
+.tc-dir svg { width: 42%; height: 42%; }
+
+/* jump (gold) */
+.tc-jump {
+  width: var(--tc-jump); height: var(--tc-jump);
+  border-color: rgba(255, 249, 218, 0.9); color: #3a1f05; font-size: 11.5px;
+  background:
+    radial-gradient(circle at 36% 24%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #ffe27a 0%, #ffb238 58%, #f18a22 100%);
+  box-shadow: 0 5px 0 #a2560f, 0 10px 24px rgba(255, 170, 50, 0.34), inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  text-shadow: none;
+}
+.tc-jump .tc-lbl { text-shadow: 0 1px 0 rgba(255, 245, 200, 0.6); }
+.tc-jump svg { width: 38%; height: 38%; filter: none; }
+.tc-jump.is-down {
+  filter: brightness(1.12);
+  box-shadow: 0 1px 0 #a2560f, 0 0 28px rgba(255, 210, 100, 0.75), inset 0 0 18px rgba(255, 255, 255, 0.4);
+}
+
+/* action: slide while running, special ability while standing (violet) */
+.tc-act {
+  border-color: rgba(220, 202, 255, 0.7);
+  background:
+    radial-gradient(circle at 36% 24%, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #a47bff, #5b36c9);
+}
+.tc-act.is-down {
+  box-shadow: 0 1px 0 rgba(8, 5, 24, 0.6), 0 0 28px rgba(180, 140, 255, 0.8), inset 0 0 16px rgba(255, 255, 255, 0.34);
+}
+
+/* solo layout: lift the action button so the right thumb can reach both */
+.tc-zone.tc-right:not(.tc-coop) .tc-act { margin-bottom: 18px; }
+
+/* co-op layout: 4 buttons per player */
+.tc-zone.tc-coop { flex-direction: column; align-items: flex-start; gap: 5px; }
+.tc-zone.tc-right.tc-coop { align-items: flex-end; }
+.tc-coop-pad { display: flex; flex-direction: column; gap: 8px; }
+.tc-row { display: flex; gap: 8px; }
+.tc-coop .tc-btn { width: var(--tc-csz); height: var(--tc-csz); font-size: 9px; gap: 1px; }
+.tc-coop .tc-btn svg { width: 34%; height: 34%; }
+.tc-coop .tc-jump { font-size: 9.5px; }
+.tc-badge {
+  display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 10px;
+  border-radius: 999px; font: 900 10.5px var(--body); letter-spacing: 0.6px;
+  background: linear-gradient(180deg, #ffe27a, #ffb238); color: #3a1f05; border: 1.5px solid rgba(255, 250, 220, 0.9);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.tc-zone.tc-right .tc-badge { background: linear-gradient(180deg, #a9f3ff, #3fbfe8); color: #052440; border-color: rgba(220, 250, 255, 0.9); }
+
+/* pause button on the touch layer (bigger and easier to reach than the HUD one) */
+.tc-pause {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  width: 46px; height: 46px; padding: 0; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  pointer-events: auto; touch-action: manipulation; -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: rgba(18, 12, 44, 0.86); border: 2px solid rgba(255, 255, 255, 0.3); color: #fff2d2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.tc-pause svg { width: 20px; height: 20px; }
+.tc-pause:active { transform: scale(0.94); background: rgba(70, 50, 140, 0.95); }
+
+/* hide the keyboard hint while touch controls are on */
+.touch-on .hud-bottom-hint { display: none; }
+
+/* tip shown in portrait on touch devices (never blocks the controls) */
+.rotate-tip {
+  position: fixed; z-index: 70; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px);
+  padding: 5px 6px 5px 12px; border-radius: 999px;
+  background: rgba(16, 11, 42, 0.94); border: 1.5px solid rgba(125, 243, 255, 0.5); color: #fff3da;
+  font: 800 12px var(--body); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); white-space: nowrap;
+}
+.rotate-tip .rt-ico { font-size: 15px; }
+.rotate-tip .rt-txt { overflow: hidden; text-overflow: ellipsis; }
+.rotate-tip .rt-ok {
+  flex: none; min-width: 44px; height: 32px; padding: 0 12px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(180deg, #ffe27a, #ffb238); color: #3a1f05; font: 900 12px var(--body); cursor: pointer; touch-action: manipulation;
+}
+
+/* touch note in the level briefing */
+.ctrl-touch {
+  margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  font: 700 11px var(--body); color: #d9f4ff; line-height: 1.4;
+}
+.ctrl-touch b { color: #7df3ff; }
+
+/* ---------- Responsive sizes ---------- */
+@media (max-height: 560px) {
+  .touch-layer { --tc-sz: 74px; --tc-jump: 82px; --tc-csz: 58px; }
+  .tc-btn { font-size: 9.5px; }
+  .tc-jump { font-size: 10.5px; }
+  .tc-zone.tc-right:not(.tc-coop) .tc-act { margin-bottom: 12px; }
+  .tc-pause { width: 42px; height: 42px; border-radius: 13px; }
+}
+@media (max-height: 420px) {
+  .touch-layer { --tc-sz: 66px; --tc-jump: 74px; --tc-csz: 52px; }
+  .tc-zone { gap: 9px; bottom: max(9px, env(safe-area-inset-bottom)); }
+  .tc-zone.tc-left { left: max(9px, env(safe-area-inset-left)); }
+  .tc-zone.tc-right { right: max(9px, env(safe-area-inset-right)); }
+  .tc-row, .tc-coop-pad { gap: 6px; }
+  .tc-btn { font-size: 9px; gap: 2px; }
+  .tc-jump { font-size: 10px; }
+  .tc-zone.tc-right:not(.tc-coop) .tc-act { margin-bottom: 10px; }
+  .tc-coop .tc-btn { font-size: 8.5px; }
+  .tc-coop .tc-jump { font-size: 9px; }
+  .tc-badge { height: 18px; font-size: 9.5px; padding: 0 8px; }
+  .tc-pause { top: max(6px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); width: 40px; height: 40px; border-radius: 12px; }
+  .tc-pause svg { width: 17px; height: 17px; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .touch-layer { --tc-sz: 74px; --tc-jump: 84px; --tc-csz: 58px; }
+  .tc-zone.tc-left { left: max(10px, env(safe-area-inset-left)); }
+  .tc-zone.tc-right { right: max(10px, env(safe-area-inset-right)); }
+}
+/* keep the pause button clear of the rotate tip on narrow portrait screens */
+@media (orientation: portrait) and (max-width: 640px) {
+  .tc-pause { top: max(58px, calc(env(safe-area-inset-top) + 52px)); }
+}
