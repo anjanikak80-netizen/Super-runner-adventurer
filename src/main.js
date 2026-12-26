@@ -45,7 +45,11 @@ app.chars.p2 = isCharacterUnlocked(profile, profile.selectedP2) ? profile.select
 if (!app.chars.p1) app.chars.p1 = 'max';
 
 const canvas = document.getElementById('game');
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = VIEW_W * dpr;
+canvas.height = VIEW_H * dpr;
 const ctx = canvas.getContext('2d');
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 const stage = document.getElementById('stage');
 const ui = new UI(app);
 app.ui = ui;

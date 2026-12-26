@@ -432,7 +432,11 @@ export function installRender(GameRun) {
       if (typeof document === 'undefined') return;
       if (!this.darkCanvas) {
         this.darkCanvas = document.createElement('canvas');
-        this.darkCanvas.width = VIEW_W; this.darkCanvas.height = VIEW_H;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.darkCanvas.width = VIEW_W * dpr;
+        this.darkCanvas.height = VIEW_H * dpr;
+        const dc0 = this.darkCanvas.getContext('2d');
+        dc0.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       const dc = this.darkCanvas.getContext('2d');
       dc.globalCompositeOperation = 'source-over';
