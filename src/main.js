@@ -12,7 +12,7 @@ import { SoundManager } from './audio.js';
 import { Input } from './input.js';
 import { TouchControls } from './touch.js';
 import { submitArcadeScore } from './cloud.js';
-import { getCurrentUser, onAuthChange, signInWithGoogle, signOut } from './auth.js';
+import { getCurrentUser, onAuthChange, signInWithGoogle, signOut, consumeAuthRedirectError } from './auth.js';
 import { UI, firstAdventureLevel, suggestedWorld } from './ui.js';
 import { esc, fmtNum, getNextLevelAfter } from './ui-helpers.js';
 import { GameRun } from './run.js';
@@ -29,7 +29,7 @@ input.attach();
 const app = {
   profile, audio, input,
   screen: 'splash', paused: false,
-  user: null,
+  user: null, authNotice: '',
   playMode: 'solo', charMode: 'solo', charSlot: 0,
   chars: {
     p1: isCharacterUnlocked(profile, profile.selectedP1) ? profile.selectedP1 : 'max',
@@ -518,14 +518,21 @@ Object.assign(actions, {
 
   async googleLogin() {
     click('click');
-    try { await signInWithGoogle(); } catch (e) { console.warn(e); }
+    app.authNotice = '';
+    try { sessionStorage.setItem('sra_auth_return', ui.current === 'chat' ? 'chat' : 'menu'); } catch { /* ignore */ }
+    const res = await signInWithGoogle();
+    if (res && !res.ok) {
+      app.authNotice = res.message;
+      try { if (ui.current === 'menu' || ui.current === 'chat') ui.show(ui.current); } catch { /* ignore */ }
+    }
   },
 
   async googleLogout() {
     click('back');
     try { await signOut(); } catch (e) { console.warn(e); }
     app.user = null;
-    ui.show('menu');
+    app.authNotice = '';
+    try { ui.show(ui.current === 'chat' ? 'chat' : 'menu'); } catch { /* ignore */ }
     syncInput();
   },
 
@@ -727,8 +734,26 @@ function loop(now) {
 // expose a small debug handle for automated checks
 window.__SRA__ = { app, ui, actions, audio, input, touch, xpLevel, fmtNum, getItemInfo };
 
-getCurrentUser().then((u) => { app.user = u; try { ui.show(ui.current || 'splash'); } catch { /* ignore */ } }).catch(() => {});
-onAuthChange((u) => { app.user = u; try { if (ui.current === 'menu' || ui.current === 'chat') ui.show(ui.current); } catch { /* ignore */ } });
+const authRedirectError = consumeAuthRedirectError();
+if (authRedirectError) app.authNotice = authRedirectError;
+
+getCurrentUser().then((u) => {
+  app.user = u;
+  try {
+    if (u) app.authNotice = '';
+    let dest = ui.current || 'splash';
+    if (u) {
+      const ret = sessionStorage.getItem('sra_auth_return');
+      if (ret === 'chat' || ret === 'menu') { sessionStorage.removeItem('sra_auth_return'); dest = ret; }
+    }
+    ui.show(dest);
+  } catch { /* ignore */ }
+}).catch(() => {});
+onAuthChange((u) => {
+  app.user = u;
+  if (u) app.authNotice = '';
+  try { if (ui.current === 'menu' || ui.current === 'chat') ui.show(ui.current); } catch { /* ignore */ }
+});
 
 ui.show('splash');
 requestAnimationFrame(loop);

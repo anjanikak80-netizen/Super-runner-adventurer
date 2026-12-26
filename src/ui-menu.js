@@ -613,6 +613,7 @@ export function installMenuScreens(UI) {
         + '<div class="brief-best" style="justify-content:flex-end">' + userBadge + '</div>'
         + '</div>'
         + '<div class="modal-body" style="display:flex;flex-direction:column;gap:8px">'
+        + '<div id="chatNotice" class="auth-note" role="status">' + esc(app.authNotice || '') + '</div>'
         + '<div id="chatMessages" class="chat-messages" style="flex:1;min-height:360px;max-height:420px;overflow-y:auto;padding:10px;background:rgba(10,7,28,0.55);border-radius:12px;border:1px solid rgba(125,243,255,0.25)"></div>'
         + '<div style="display:flex;gap:8px;align-items:center">'
         + '<input id="chatInput" type="text" maxlength="240" placeholder="' + (user ? 'Tulis pesan...' : 'Login Google untuk chat') + '" ' + inputDisabled + ' style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(125,243,255,0.35);background:rgba(18,12,45,0.8);color:#fff;font:700 14px var(--body)" />'
@@ -674,7 +675,9 @@ export function installMenuScreens(UI) {
         const val = input.value;
         if (!val.trim()) return;
         const ok = await sendChatMessage(app.user, val);
-        if (ok) input.value = '';
+        const notice = this.root.querySelector('#chatNotice');
+        if (ok) { input.value = ''; if (notice) notice.textContent = ''; }
+        else if (notice) notice.textContent = 'Pesan gagal dikirim. Periksa koneksi internet lalu coba lagi.';
       };
       this.bind('#chatSend', send);
       const inputEl = this.root.querySelector('#chatInput');

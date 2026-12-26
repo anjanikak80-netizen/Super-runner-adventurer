@@ -307,6 +307,9 @@ export class UI {
     const nextWorld = WORLDS[next.worldIndex];
     const nextCleared = pr.levels[next.id] && pr.levels[next.id].cleared;
     const game = pr.achievements ? Object.keys(pr.achievements).length : 0;
+    const u = app.user;
+    const uName = u ? ((u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || u.email || 'Petualang') : '';
+    const uAvatar = u ? (u.user_metadata && (u.user_metadata.avatar_url || u.user_metadata.picture)) : null;
 
     const btn = (id, ico, title, sub, cls = '') => `<button class="menu-btn ${cls}" id="${id}"><span class="mb-ico">${ico}</span><span class="mb-txt"><span class="mb-title">${title}</span><span class="mb-sub">${sub}</span></span><span class="mb-arrow">›</span></button>`;
 
@@ -327,12 +330,14 @@ export class UI {
           ${btn('mSettings', '⚙️', 'SETTINGS', 'Musik, suara, dan kontrol')}
         </div>
         <div class="menu-foot">
+          ${u ? `<span class="chip cyan" title="Akun Google">${uAvatar ? `<img src="${esc(uAvatar)}" alt="" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:4px" />` : ''}${esc(uName)}</span>` : ''}
           <button class="btn btn-ghost btn-sm" id="mGoogle">${app.user ? '🚪 Logout Google' : '🔐 Login Google'}</button>
           <button class="btn btn-ghost btn-sm" id="mShop">⚔️ Toko Senjata</button>
           <button class="btn btn-ghost btn-sm" id="mScores">🏅 Papan Skor</button>
           <button class="btn btn-ghost btn-sm" id="mChat">💬 Chatroom</button>
           <button class="btn btn-ghost btn-sm" id="mAch">🎖️ Pencapaian</button>
           <button class="btn btn-ghost btn-sm" id="mTut">❓ Tutorial</button>
+          ${app.authNotice ? `<div class="auth-note">${esc(app.authNotice)}</div>` : ''}
         </div>
       </div>
       <div class="menu-right">
