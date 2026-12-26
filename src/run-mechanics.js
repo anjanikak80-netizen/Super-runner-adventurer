@@ -254,6 +254,9 @@ export function installMechanics(GameRun) {
           p.axeTimer = Math.max(p.axeTimer, 15);
           this.toast('Kapak Besar: tekan aksi untuk menyerang musuh!', '#c7d0e8');
           break;
+        case 'gift':
+          this.grantWeaponGift(p);
+          return;
         case 'mystery':
           this.creditItem('mystery');
           this.openMysteryChest(p);
@@ -299,6 +302,7 @@ export function installMechanics(GameRun) {
       this.playerShots = this.playerShots || [];
       this.playerShots.push({ x: p.x + dir * 30, y: p.y - 50, vx: dir * 620, vy: -40, r: 10, kind: 'fireball', damage: dmg, life: 2.0, rot: 0, owner: p });
       this.spawnParticles(p.x + dir * 20, p.y - 50, { count: 6, colors: ['#ffb347', '#fff6dc'], speed: 180, life: 0.35, size: 4, gravity: 20, type: 'star' });
+      this.addShake(3, 0.12);
       this.playSfx('hit');
     },
 
@@ -308,6 +312,7 @@ export function installMechanics(GameRun) {
       this.playerShots = this.playerShots || [];
       this.playerShots.push({ x: p.x + dir * 28, y: p.y - 46, vx: dir * 820, vy: -70, gravity: 260, r: 9, kind: 'arrow', damage: dmg, life: 1.8, rot: 0, owner: p });
       this.spawnParticles(p.x + dir * 18, p.y - 46, { count: 5, colors: ['#ffe27a', '#fff6dc'], speed: 140, life: 0.3, size: 4, gravity: 20, type: 'star' });
+      this.addShake(2, 0.1);
       this.playSfx('hit');
     },
 
@@ -317,6 +322,7 @@ export function installMechanics(GameRun) {
       this.playerShots = this.playerShots || [];
       this.playerShots.push({ x: p.x + dir * 34, y: p.y - 48, vx: dir * 700, vy: -120, gravity: 420, r: 11, kind: 'spear', damage: dmg, life: 2.2, rot: 0, owner: p });
       this.spawnParticles(p.x + dir * 24, p.y - 48, { count: 7, colors: ['#c7d0e8', '#ffffff', '#ffd166'], speed: 170, life: 0.35, size: 4, gravity: 30, type: 'star' });
+      this.addShake(4, 0.14);
       this.playSfx('hit');
     },
 
@@ -326,6 +332,7 @@ export function installMechanics(GameRun) {
       this.playerShots = this.playerShots || [];
       this.playerShots.push({ x: p.x + dir * 26, y: p.y - 54, vx: dir * 430, vy: -330, gravity: 900, r: 12, kind: 'bomb', damage: dmg, life: 3.0, rot: 0, owner: p, fuse: 1.4 });
       this.spawnParticles(p.x + dir * 16, p.y - 54, { count: 6, colors: ['#ffd166', '#ff8a3d', '#ffffff'], speed: 150, life: 0.35, size: 4, gravity: 60, type: 'star' });
+      this.addShake(3, 0.12);
       this.playSfx('trap');
     },
 
@@ -335,7 +342,9 @@ export function installMechanics(GameRun) {
       const radius = 118;
       const dmg = s.damage || 3;
       const cols = ['#ffd166', '#ff8a3d', '#ffffff', '#ff5e3a'];
-      this.addShake(8, 0.28);
+      this.addShake(10, 0.35);
+      this.timeScale = 0.35;
+      this.timeScaleTimer = 0.45;
       this.playSfx('smash');
       this.spawnParticles(s.x, s.y, { count: 26, colors: cols, speed: 360, life: 0.55, size: 7, gravity: 140, type: 'star' });
       this.spawnParticles(s.x, s.y, { count: 14, colors: cols, speed: 230, life: 0.45, size: 6, gravity: 90 });
@@ -381,8 +390,41 @@ export function installMechanics(GameRun) {
       this.updateMissions();
     },
 
+    grantWeaponGift(p) {
+      const pool = ['pistol', 'bomb', 'axe', 'arrow', 'spear'];
+      const candidates = pool.filter((x) => x !== p.currentWeapon);
+      const arr = candidates.length ? candidates : pool;
+      const w = arr[Math.floor(this.rnd() * arr.length)];
+      p.currentWeapon = w;
+      p.weaponCd = 0;
+      this.triggerWeaponCinematic(p, w);
+      this.updateMissions();
+    },
+
+    triggerWeaponCinematic(p, weaponId) {
+      const names = { pistol: 'Pistol', bomb: 'Bom', axe: 'Kapak', arrow: 'Panah', spear: 'Tombak' };
+      const colors = {
+        pistol: ['#ffe27a', '#fff6dc', '#ff9b4a'],
+        bomb: ['#ff8a3d', '#ffffff', '#ffd166'],
+        axe: ['#c7d0e8', '#ffffff', '#ffd166'],
+        arrow: ['#ffe27a', '#fff6dc', '#7df3ff'],
+        spear: ['#cfd8e6', '#ffffff', '#a8ff9b']
+      };
+      const c = colors[weaponId] || ['#ffe27a', '#ffffff'];
+      this.timeScale = 0.4;
+      this.timeScaleTimer = 0.6;
+      this.addShake(14, 0.45);
+      try { this.playSfx('unlock'); } catch (e) {}
+      try { this.playSfx('power'); } catch (e) {}
+      this.spawnParticles(p.x, p.y - 62, { count: 46, colors: [...c, '#ffffff', '#7df3ff', '#ff8bd0'], speed: 460, life: 1.1, size: 8, gravity: 60, type: 'star' });
+      this.spawnParticles(p.x, p.y - 62, { count: 22, colors: c, speed: 280, life: 0.75, size: 9, gravity: 40, type: 'circle' });
+      this.announce('🎁 KADO HARTA SENJATA!', `${names[weaponId] || weaponId} diperoleh! Tekan Aksi untuk menggunakannya.`, '#ffe27a', 2.8);
+      this.toast(`Senjata baru: ${names[weaponId] || weaponId}!`, '#ffe27a');
+      this.floatText(p.x, p.y - 110, names[weaponId] || weaponId, '#fff6dc', 20);
+    },
+
     openMysteryChest(p) {
-      const roll = Math.floor(this.rnd() * 4);
+      const roll = Math.floor(this.rnd() * 5);
       if (roll === 0) {
         this.collectCoin(p, 12);
         this.toast('Peti Misteri: 12 koin emas!', '#ffe27a');
@@ -394,6 +436,8 @@ export function installMechanics(GameRun) {
         const item = pool[Math.floor(this.rnd() * pool.length)];
         this.applyPowerup(p, item);
         this.toast(`Peti Misteri: ${getItemInfo(item).nameId}!`, '#ffe27a');
+      } else if (roll === 3) {
+        this.applyPowerup(p, 'gift');
       } else {
         p.abilityCd = 0;
         this.collectCoin(p, 6);
@@ -513,7 +557,7 @@ export function installMechanics(GameRun) {
       this.floatText(chest.x, chest.y - 96, 'Peti terbuka!', '#ffe27a', 18);
       if (chest.secret) {
         this.collectGem(p, 1);
-        const pool = ['potion', 'shield', 'boots', 'jump', 'hammer', 'heart'];
+        const pool = ['potion', 'shield', 'boots', 'jump', 'hammer', 'heart', 'gift'];
         const bonus = pool[Math.floor(this.rnd() * pool.length)];
         this.applyPowerup(p, bonus);
         this.toast(`Peti rahasia! Bonus: ${getItemInfo(bonus).nameId} + 1 permata.`, '#ffe27a', 2.2);
@@ -530,6 +574,10 @@ export function installMechanics(GameRun) {
             try { saveProfile(this.profile); } catch (e) {}
           }
         }
+      }
+      // kadang-kadang peti memberi kado harta senjata (in-game) dengan efek sinematik
+      if (this.rnd() < 0.22) {
+        this.applyPowerup(p, 'gift');
       }
       this.updateMissions();
     },
@@ -561,6 +609,8 @@ export function installMechanics(GameRun) {
           try { saveProfile(this.profile); } catch (e) {}
         }
       }
+      // kado harta senjata dengan efek sinematik
+      this.applyPowerup(p, 'gift');
       this.announce('HARTA KARUN BESAR!', '+25 Koin • +3 Permata • Senjata baru • Portal keluar aktif!', '#ffe27a', 2.6);
       this.toast('Portal keluar telah terbuka! Sentuh portal untuk menyelesaikan dunia.', '#8ef0a1', 2.6);
       this.updateMissions();
@@ -604,6 +654,9 @@ export function installMechanics(GameRun) {
       this.spawnCoinBurst(m.x, m.y - m.h * 0.6, coins, killer);
       if (this.rnd() < 0.10) {
         this.pickups.push({ x: m.x, y: Math.max(GROUND_Y - 40, m.y - 30), itemId: 'heart', taken: false, phase: 0, dropped: true });
+      }
+      if (this.rnd() < 0.06) {
+        this.pickups.push({ x: m.x, y: Math.max(GROUND_Y - 40, m.y - 30), itemId: 'gift', taken: false, phase: 0, dropped: true });
       }
       this.floatText(m.x, m.y - m.h - 16, '+100', '#ffe27a', 16);
       this.playSfx('defeat', 'defeat', 0.055);

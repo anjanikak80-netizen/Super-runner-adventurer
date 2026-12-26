@@ -11,7 +11,12 @@ export function installPhysics(GameRun) {
   Object.assign(GameRun.prototype, {
     update(dt) {
       if (this.ended) return;
-      dt = Math.min(dt, 0.034);
+      const realDt = Math.min(dt, 0.034);
+      if (this.timeScaleTimer > 0) {
+        this.timeScaleTimer = Math.max(0, this.timeScaleTimer - realDt);
+        if (this.timeScaleTimer <= 0) this.timeScale = 1;
+      }
+      dt = realDt * this.timeScale;
       this.t += dt;
       if (this.state === 'winning') {
         this.winTimer -= dt;

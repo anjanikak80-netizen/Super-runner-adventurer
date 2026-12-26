@@ -392,6 +392,7 @@ export const ITEMS = {
   compass:     { name: 'Golden Compass', nameId: 'Kompas Emas', desc: 'Menandai arah item tersembunyi selama level berlangsung.', kind: 'power' },
   hammer:      { name: 'Magic Hammer', nameId: 'Palu Sihir', desc: 'Kemampuan khusus memberi +1 damage dan menghancurkan batu selama 10 detik.', kind: 'power' },
   mystery:     { name: 'Mystery Chest', nameId: 'Peti Misteri', desc: 'Peti kejutan berisi koin, permata, atau benda ajaib.', kind: 'special' },
+  gift:        { name: 'Treasure Gift', nameId: 'Kado Harta', desc: 'Kado misterius yang berisi senjata acak dengan efek sinematik.', kind: 'power', icon: 'mystery' },
   grow:        { name: 'Grow Mushroom', nameId: 'Tumbuh Besar', desc: 'Membesar 1.5x, +2 hati, dan +1 damage selama 12 detik.', kind: 'power', icon: 'jump' },
   lightning:   { name: 'Lightning Strike', nameId: 'Petir', desc: 'Menyambar semua monster di layar dengan petir.', kind: 'power', icon: 'potion' },
   invuln:      { name: 'Invulnerability', nameId: 'Anti Serangan', desc: 'Kebal terhadap semua serangan selama 8 detik.', kind: 'power', icon: 'shield' },

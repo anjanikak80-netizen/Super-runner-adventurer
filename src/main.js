@@ -458,7 +458,13 @@ Object.assign(actions, {
       app.attractTheme = next.world ? next.world.theme : (WORLDS[next.worldIndex] ? WORLDS[next.worldIndex].theme : app.attractTheme);
       // Langsung masuk ke gameplay level berikutnya (tanpa briefing tambahan)
       // agar tidak macet di akhir level sebelumnya.
-      actions.confirmLevel();
+      const team = app.playMode === 'team';
+      const chars = team ? [app.chars.p1, app.chars.p2] : [app.chars.p1];
+      click('power');
+      startRun({
+        kind: 'level', mode: team ? 'team' : 'solo', levelDef: next, characters: chars,
+        names: team ? ['P1', 'P2'] : [getCharacter(chars[0]).name]
+      });
       return;
     }
     actions.openWorldMap(s.worldIndex);

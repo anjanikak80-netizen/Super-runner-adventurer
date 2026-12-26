@@ -74,6 +74,8 @@ export class GameRun {
     this.camX = 0;
     this.shakeT = 0;
     this.shakeMag = 0;
+    this.timeScale = 1;
+    this.timeScaleTimer = 0;
     this.rnd = seededRand((this.level.seed ^ 0x9e3779b9) >>> 0);
     this.sfxStamps = {};
     this.ambientT = 0;
