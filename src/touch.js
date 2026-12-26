@@ -206,7 +206,15 @@ export class TouchControls {
     let el = null;
     try { el = document.elementFromPoint(e.clientX, e.clientY); } catch { /* ignore */ }
     const btn = el && el.closest ? el.closest('.tc-btn[data-role="move"]') : null;
-    if (!btn || btn.dataset.zone !== rec.zone || btn === rec.btn) return;
+    if (!btn || btn.dataset.zone !== rec.zone) {
+      // finger slid off the pad: release so the key does not stay stuck
+      this.input.releaseVirtual(rec.code, e.pointerId);
+      rec.btn.classList.remove('is-down');
+      rec.btn = null;
+      rec.code = null;
+      return;
+    }
+    if (btn === rec.btn) return;
     this.input.releaseVirtual(rec.code, e.pointerId);
     rec.btn.classList.remove('is-down');
     rec.btn = btn;

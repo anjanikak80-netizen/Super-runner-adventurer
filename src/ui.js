@@ -536,15 +536,23 @@ export class UI {
       <div class="rc-pad">${btns}</div>
     </div>`;
     // bind press/release
+    const releaseAll = () => {
+      this.root.querySelectorAll('.tc-btn.is-down').forEach((b) => {
+        b.classList.remove('is-down');
+        send(app.remote.channel, { type: 'input', slot, code: b.dataset.code, state: 'up' });
+      });
+    };
     this.root.querySelectorAll('.tc-btn').forEach((b) => {
       const code = b.dataset.code;
       const down = (e) => { e.preventDefault(); b.classList.add('is-down'); send(app.remote.channel, { type: 'input', slot, code, state: 'down' }); };
-      const up = (e) => { e.preventDefault(); b.classList.remove('is-down'); send(app.remote.channel, { type: 'input', slot, code, state: 'up' }); };
+      const up = (e) => { e.preventDefault(); if (b.classList.contains('is-down')) { b.classList.remove('is-down'); send(app.remote.channel, { type: 'input', slot, code, state: 'up' }); } };
       b.addEventListener('pointerdown', down);
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
       b.addEventListener('mouseleave', up);
     });
+    window.addEventListener('blur', releaseAll);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
   }
 }
 

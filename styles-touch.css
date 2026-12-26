@@ -22,7 +22,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
   display: flex; align-items: flex-end; gap: 12px; pointer-events: none;
 }
 .tc-zone.tc-left { left: max(12px, env(safe-area-inset-left)); }
-.tc-zone.tc-right { right: max(12px, env(safe-area-inset-right)); }
+.tc-zone.tc-right { right: max(12px, env(safe-area-inset-right)); bottom: max(48px, env(safe-area-inset-bottom)); }
 
 .tc-btn {
   pointer-events: auto; touch-action: none; -webkit-appearance: none; appearance: none;
@@ -85,6 +85,7 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
 
 /* co-op layout: 4 buttons per player */
 .tc-zone.tc-coop { flex-direction: column; align-items: flex-start; gap: 5px; bottom: max(48px, env(safe-area-inset-bottom)); }
+.tc-zone.tc-right.tc-coop { bottom: max(88px, env(safe-area-inset-bottom)); }
 .tc-zone.tc-right.tc-coop { align-items: flex-end; }
 .tc-coop-pad { display: flex; flex-direction: column; gap: 8px; }
 .tc-row { display: flex; gap: 8px; }
