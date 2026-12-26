@@ -4,7 +4,8 @@
 // ============================================================
 import {
   CHARACTERS, WORLDS, LEVELS, ITEMS, RELICS, ACHIEVEMENTS, ARCADE_TITLES, TUTORIAL_STEPS,
-  getCharacter, getUnlockedCharacters, DIFFICULTY_LABEL, WEAPONS, getWeapon
+  getCharacter, getUnlockedCharacters, DIFFICULTY_LABEL, WEAPONS, getWeapon,
+  OUTFIT_CLOTHES, OUTFIT_HAIR, OUTFIT_SHOES, OUTFIT_ACCESSORIES, DEFAULT_OUTFIT, levelMood
 } from './data.js';
 import {
   xpLevel, isLevelUnlocked, isWorldCleared, worldProgress, abilityMastered, getAchProgress
@@ -13,7 +14,10 @@ import {
   esc, fmtNum, iconTag, paintIcons, MEDAL_EMOJI, clamp01, getNextLevelAfter
 } from './ui-helpers.js';
 import { fetchLeaderboard } from './cloud.js';
-import { fetchChatMessages, sendChatMessage, subscribeChatMessages, unsubscribeChat } from './auth.js';
+import {
+  fetchChatMessages, sendChatMessage, subscribeChatMessages, unsubscribeChat,
+  fetchOpenArenas, fetchArenaById, fetchArenaScores, subscribeArenaChanges, unsubscribeChannel
+} from './auth.js';
 
 const WORLD_EMOJI = ['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'];
 const WORLD_COORDS = [
@@ -164,10 +168,11 @@ export function installMenuScreens(UI) {
         if (!unlocked) side = `<span class="lock-emoji">🔒</span><span>Terkunci</span>`;
         else if (cleared) side = `<span class="medal-emoji" title="${medal}">${MEDAL_EMOJI[medal] || '🥉'}</span><span>${fmtNum(rec.bestScore || 0)}</span>`;
         else side = `<span style="color:#7df3ff">Main →</span>`;
+        const mood = levelMood(wi, li);
         return `<button class="lvl-card ${unlocked ? '' : 'locked'} ${cleared ? 'cleared' : ''}" data-li="${li}" ${unlocked ? '' : 'disabled'}>
           <span class="lvl-num">${lv.gate === 'boss' ? '👑' : li + 1}</span>
           <span class="lvl-info">
-            <span class="lvl-top"><span class="lvl-name">${esc(lv.name)}</span><span class="chip ${lv.difficulty}">${DIFFICULTY_LABEL[lv.difficulty]}</span></span>
+            <span class="lvl-top"><span class="lvl-name">${esc(lv.name)}</span><span class="chip ${lv.difficulty}">${DIFFICULTY_LABEL[lv.difficulty]}</span><span class="chip mood-chip">${mood.emoji} ${mood.name}</span></span>
             <span class="lvl-goal">${esc(lv.goal)}</span>
           </span>
           <span class="lvl-side">${side}</span>
@@ -421,6 +426,72 @@ export function installMenuScreens(UI) {
     },
 
     // ------------------------------------------------------------
+    // Outfit customization
+    // ------------------------------------------------------------
+    render_outfit() {
+      const app = this.app, pr = app.profile;
+      const outfit = { ...DEFAULT_OUTFIT, ...(pr.outfit || {}) };
+      const chars = getUnlockedCharacters(pr);
+      let previewId = app.outfitPreview;
+      if (!chars.some((c) => c.id === previewId)) previewId = (chars.find((c) => c.id === app.chars.p1) || chars[0]).id;
+      app.outfitPreview = previewId;
+      const preview = getCharacter(previewId);
+
+      const dot = (kind, c) => {
+        const themed = '<span class="outfit-dot outfit-dot-themed"></span>';
+        if (kind === 'clothes') return c.id === 'classic' ? themed : `<span class="outfit-dot" style="background:linear-gradient(135deg, ${c.main} 0 55%, ${c.accent} 55% 100%)"></span>`;
+        if (kind === 'hair') return c.id === 'natural' ? themed : `<span class="outfit-dot" style="background:linear-gradient(135deg, ${c.hair} 0 55%, ${c.hair2} 55% 100%)"></span>`;
+        if (kind === 'shoes') return c.id === 'classic' ? themed : `<span class="outfit-dot" style="background:linear-gradient(135deg, ${c.boots} 0 55%, ${c.boots2} 55% 100%)"></span>`;
+        const emo = { none: '∅', cape: '🦸', wings: '🕊️', halo: '😇', sparkles: '✨' }[c.id] || '✨';
+        return `<span class="outfit-dot outfit-dot-auto">${emo}</span>`;
+      };
+      const optBtn = (part, c) => `<button class="outfit-opt ${outfit[part] === c.id ? 'selected' : ''}" data-part="${part}" data-id="${c.id}">${dot(part, c)}<span>${esc(c.name)}</span></button>`;
+      const nameOf = (list, id) => (list.find((x) => x.id === id) || list[0]).name;
+      const section = (title, sub, part, list) => `<div class="outfit-section">
+        <div class="section-label">${title}</div>
+        <div class="outfit-sub">${sub}</div>
+        <div class="outfit-opts">${list.map((c) => optBtn(part, c)).join('')}</div>
+      </div>`;
+
+      this.root.innerHTML = `<div class="screen sub">
+        <div class="sub-head">
+          <div class="sub-head-left">
+            <div class="sub-title">KUSTOMISASI <span class="accent">PAHLAWAN</span></div>
+            <div class="sub-desc">Padupadan pakaian, rambut, sepatu, dan aksesori. Perubahan langsung tersimpan.</div>
+          </div>
+          <div class="brief-best">
+            <span class="chip gold">${iconTag('coin', 16)} ${fmtNum(pr.coins)}</span>
+            <span class="chip cyan">✨ Semua gratis</span>
+          </div>
+        </div>
+        <div class="outfit-wrap">
+          <div class="panel outfit-preview">
+            <div class="tabs outfit-tabs">${chars.map((c) => `<button class="tab ${c.id === previewId ? 'active' : ''}" data-preview="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+            <canvas class="outfit-art" data-char="${previewId}" width="600" height="460"></canvas>
+            <div class="outfit-preview-name">${esc(preview.name)} <span>•</span> ${esc(preview.title)}</div>
+            <div class="outfit-summary">Pakaian: <b>${esc(nameOf(OUTFIT_CLOTHES, outfit.clothes))}</b> • Rambut: <b>${esc(nameOf(OUTFIT_HAIR, outfit.hair))}</b> • Sepatu: <b>${esc(nameOf(OUTFIT_SHOES, outfit.shoes))}</b> • Aksesori: <b>${esc(nameOf(OUTFIT_ACCESSORIES, outfit.accessory))}</b></div>
+          </div>
+          <div class="panel outfit-options scroll-y">
+            ${section('👕 Warna Pakaian', 'Ganti warna baju, celana, dan topi pahlawanmu.', 'clothes', OUTFIT_CLOTHES)}
+            ${section('💇 Warna Rambut', 'Pilih warna rambut, janggut, dan kumis.', 'hair', OUTFIT_HAIR)}
+            ${section('👟 Warna Sepatu', 'Pilih warna sepatu bot.', 'shoes', OUTFIT_SHOES)}
+            ${section('🎀 Aksesori', 'Tambahkan jubah, sayap, halo, atau kilau bintang.', 'accessory', OUTFIT_ACCESSORIES)}
+          </div>
+        </div>
+        <div class="bottom-row">
+          <button class="btn btn-secondary" id="outfitBack">← Kembali</button>
+          <div class="team-hint grow" style="justify-content:center">Tampilan dipakai di semua mode: solo, tim, dan arcade.</div>
+          <button class="btn btn-ghost" id="outfitReset">↺ Reset Tampilan</button>
+        </div>
+      </div>`;
+
+      this.bind('[data-part]', (el) => app.actions.setOutfit(el.dataset.part, el.dataset.id));
+      this.bind('[data-preview]', (el) => app.actions.previewOutfit(el.dataset.preview));
+      this.bind('#outfitBack', () => app.actions.enterMenu());
+      this.bind('#outfitReset', () => app.actions.resetOutfit());
+    },
+
+    // ------------------------------------------------------------
     // Collection
     // ------------------------------------------------------------
     render_collection() {
@@ -592,31 +663,347 @@ export function installMenuScreens(UI) {
     },
 
     // ------------------------------------------------------------
+    // Pendaftaran pemain (nama + asal sekolah, tanpa email)
+    // ------------------------------------------------------------
+    render_register(params = {}) {
+      const app = this.app;
+      const arenaCode = params.arenaCode || '';
+      this.root.innerHTML = `<div class="screen modal-screen"><div class="modal narrow pop">
+        <div class="modal-head"><div>
+          <div class="modal-title">🔐 DAFTAR PEMAIN</div>
+          <div class="modal-sub">Cukup isi nama dan asal sekolah. Tanpa email, tanpa konfirmasi. Data tersimpan di server game.</div>
+        </div></div>
+        <div class="modal-body">
+          ${arenaCode ? `<div class="arena-invite">🎟️ Kamu diundang bergabung ke <b>Arena Tim</b> dengan kode <b>${esc(arenaCode)}</b>. Daftar dulu, lalu langsung masuk ke arena.</div>` : ''}
+          <label class="field-label" for="regName">Nama Pemain</label>
+          <input id="regName" class="arena-input" type="text" maxlength="30" autocomplete="name" placeholder="Contoh: Budi" />
+          <label class="field-label" for="regSchool">Asal Sekolah</label>
+          <input id="regSchool" class="arena-input" type="text" maxlength="60" placeholder="Contoh: SDN 1 Bandung" />
+          <div class="auth-note" id="regNotice" role="status">${esc(app.authNotice || '')}</div>
+          <div class="muted" style="font:700 11px var(--body);margin-top:2px">Sudah pernah daftar? Isi nama dan asal sekolah yang sama untuk masuk kembali.</div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" id="regBack">← Kembali</button>
+          <span class="spacer"></span>
+          <button class="btn btn-primary btn-lg" id="regSubmit">Daftar &amp; Masuk</button>
+        </div>
+      </div></div>`;
+
+      let busy = false;
+      const submit = async () => {
+        if (busy) return;
+        const nameEl = this.root.querySelector('#regName');
+        const schoolEl = this.root.querySelector('#regSchool');
+        const notice = this.root.querySelector('#regNotice');
+        const name = nameEl ? nameEl.value : '';
+        const school = schoolEl ? schoolEl.value : '';
+        if (String(name).trim().length < 2) { if (notice) notice.textContent = 'Nama minimal 2 huruf.'; if (nameEl) nameEl.focus(); return; }
+        if (String(school).trim().length < 2) { if (notice) notice.textContent = 'Asal sekolah minimal 2 huruf.'; if (schoolEl) schoolEl.focus(); return; }
+        busy = true;
+        const btn = this.root.querySelector('#regSubmit');
+        if (btn) { btn.disabled = true; btn.textContent = 'Mendaftar...'; }
+        if (notice) notice.textContent = '';
+        const res = await app.actions.submitRegister(name, school);
+        busy = false;
+        if (res && !res.ok) {
+          if (notice) notice.textContent = res.message || 'Pendaftaran gagal. Coba lagi.';
+          if (btn) { btn.disabled = false; btn.textContent = 'Daftar & Masuk'; }
+        }
+      };
+      this.bind('#regSubmit', submit);
+      this.bind('#regBack', () => { app.authNotice = ''; app.pendingArenaCode = ''; app.actions.enterMenu(); });
+      this.bind('#regName', (el, e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }, 'keydown');
+      this.bind('#regSchool', (el, e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }, 'keydown');
+      setTimeout(() => { try { const el = this.root.querySelector('#regName'); if (el) el.focus(); } catch { /* ignore */ } }, 60);
+    },
+
+    // ------------------------------------------------------------
+    // Arena Tim: buat arena, daftar arena, gabung lewat kode/link
+    // ------------------------------------------------------------
+    async render_arena(params = {}) {
+      const app = this.app;
+      const acc = app.account;
+      if (this._arenaCleanup) { try { this._arenaCleanup(); } catch { /* ignore */ } this._arenaCleanup = null; }
+
+      // Belum terdaftar: minta daftar nama + asal sekolah dulu.
+      if (!acc) {
+        const inviteCode = params.code || app.pendingArenaCode || params.arenaCode || '';
+        this.root.innerHTML = `<div class="screen modal-screen"><div class="modal wide pop">
+          <div class="modal-head"><div>
+            <div class="modal-title">🤝 ARENA TIM</div>
+            <div class="modal-sub">Buat arena tim, lalu ajak teman bergabung lewat daftar arena atau link yang kamu bagikan. Teman cukup mendaftar dengan nama dan asal sekolah.</div>
+          </div><div class="brief-best" style="justify-content:flex-end"><span class="chip cyan">🔐 Belum terdaftar</span></div></div>
+          <div class="modal-body">
+            ${inviteCode ? `<div class="arena-invite">🎟️ Kamu diundang ke Arena Tim dengan kode <b>${esc(String(inviteCode).toUpperCase())}</b>. Daftar dulu untuk bergabung.</div>` : ''}
+            <div class="panel arena-step">
+              <div class="section-label">📝 Langkah 1: Daftar Pemain</div>
+              <p class="arena-desc">Isi nama dan asal sekolah. Tanpa email dan tanpa konfirmasi. Akun langsung tersimpan di server game.</p>
+              <button class="btn btn-primary btn-lg" id="arenaRegister">${inviteCode ? 'Daftar & Gabung Arena' : 'Daftar Sekarang'}</button>
+            </div>
+            <div class="panel arena-step">
+              <div class="section-label">🎮 Ingin bermain berdua di satu perangkat?</div>
+              <p class="arena-desc">Mode co-op lokal tetap tersedia tanpa perlu mendaftar.</p>
+              <button class="btn btn-secondary" id="arenaLocalGuest">🤝 Co-op Lokal (1 perangkat)</button>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn btn-ghost" id="arenaBack">← Menu Utama</button></div>
+        </div></div>`;
+        this.bind('#arenaRegister', () => app.actions.openRegister('arena', inviteCode));
+        this.bind('#arenaLocalGuest', () => app.actions.startArenaCoop());
+        this.bind('#arenaBack', () => app.actions.enterMenu());
+        return;
+      }
+
+      // Undangan lewat link: ?arena=KODE
+      const inviteCode = params.code || app.pendingArenaCode || params.arenaCode || '';
+      if (inviteCode && (!app.arena.current || app.arena.current.arena.code !== String(inviteCode).toUpperCase())) {
+        this.root.innerHTML = `<div class="screen modal-screen"><div class="modal narrow pop"><div class="modal-title">🤝 ARENA TIM</div><div class="modal-sub" style="text-align:center;padding:18px">Mencari arena <b>${esc(String(inviteCode).toUpperCase())}</b>...</div></div></div>`;
+        await app.actions.joinArenaByCode(inviteCode);
+        return;
+      }
+
+      // Daftar arena (belum masuk arena mana pun)
+      if (!app.arena.current) {
+        this.root.innerHTML = `<div class="screen modal-screen"><div class="modal wide pop">
+          <div class="modal-head"><div>
+            <div class="modal-title">🤝 ARENA TIM</div>
+            <div class="modal-sub">Buat arena tim untuk mengajak teman. Teman bisa memilih arena dari daftar di bawah atau membuka link yang kamu bagikan, lalu daftar dengan nama dan asal sekolah.</div>
+          </div><div class="brief-best" style="justify-content:flex-end"><span class="chip cyan">🎮 ${esc(acc.name)} • ${esc(acc.school)}</span></div></div>
+          <div class="modal-body">
+            <div id="arenaNotice" class="auth-note" role="status">${esc(app.arena.notice || '')}</div>
+            <div class="arena-grid">
+              <div class="panel">
+                <div class="section-label">➕ Buat Arena Tim Baru</div>
+                <p class="arena-desc">Arena baru langsung terbuka. Kode dan link arena muncul setelah dibuat.</p>
+                <label class="field-label" for="arenaName">Nama Tim</label>
+                <input id="arenaName" class="arena-input" type="text" maxlength="30" value="${esc('Tim ' + acc.name)}" placeholder="Contoh: Tim Elang" />
+                <button class="btn btn-primary btn-wide btn-lg" id="arenaCreate" style="margin-top:8px">➕ Buat Arena Tim</button>
+                <div class="section-label" style="margin-top:12px">🔑 Gabung dengan Kode</div>
+                <div class="arena-inline">
+                  <input id="arenaCodeInput" class="arena-input" type="text" maxlength="10" placeholder="Kode arena, contoh: AB12CD" />
+                  <button class="btn btn-secondary" id="arenaJoinCode">Gabung</button>
+                </div>
+                <div class="section-label" style="margin-top:12px">🤝 Main Berdua di Satu Perangkat</div>
+                <button class="btn btn-ghost" id="arenaLocal">Co-op Lokal (Team Adventure)</button>
+              </div>
+              <div class="panel">
+                <div class="section-label">🏟️ Arena Tim Terbuka</div>
+                <div id="arenaList" class="arena-list"><div class="muted" style="padding:14px;text-align:center">Memuat arena...</div></div>
+              </div>
+            </div>
+            <div class="muted" style="font:700 11px var(--body);margin-top:8px">Arena terbuka bisa dipilih teman selama 24 jam. Arena yang ditutup kapten tidak tampil di daftar.</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn btn-ghost" id="arenaBack">← Menu Utama</button>
+            <span class="spacer"></span>
+            <button class="btn btn-secondary" id="arenaRefresh">🔄 Muat Ulang</button>
+          </div>
+        </div></div>`;
+
+        const renderList = (arenas) => {
+          const host = this.root.querySelector('#arenaList');
+          if (!host) return;
+          if (arenas === null) { host.innerHTML = '<div class="muted" style="padding:14px;text-align:center">Daftar arena belum bisa dimuat. Periksa koneksi internet.</div>'; return; }
+          if (!arenas.length) { host.innerHTML = '<div class="empty-panel" style="padding:18px"><span class="ee">🏟️</span>Belum ada arena tim. Buat arena pertama dan ajak temanmu!</div>'; return; }
+          host.innerHTML = arenas.map((a) => {
+            const memberNames = a.members.map((m) => m.name).join(', ');
+            const mine = a.members.some((m) => m.playerId === acc.id);
+            return `<div class="arena-item">
+              <div class="arena-item-main">
+                <div class="arena-item-title">${esc(a.name)} <span class="chip gold">#${esc(a.code)}</span></div>
+                <div class="arena-item-sub">Kapten: ${esc(a.captainName)} • ${esc(a.captainSchool)}</div>
+                <div class="arena-item-sub">👥 ${a.members.length} anggota${memberNames ? ': ' + esc(memberNames.slice(0, 70)) : ''}</div>
+              </div>
+              <button class="btn ${mine ? 'btn-secondary' : 'btn-primary'} btn-sm" data-arena-id="${esc(a.id)}">${mine ? 'Buka' : 'Gabung'}</button>
+            </div>`;
+          }).join('');
+        };
+        const refreshLobby = async () => {
+          const arenas = await fetchOpenArenas(12);
+          renderList(arenas);
+        };
+        const create = async () => {
+          const inp = this.root.querySelector('#arenaName');
+          const btn = this.root.querySelector('#arenaCreate');
+          if (btn) { btn.disabled = true; btn.textContent = 'Membuat arena...'; }
+          const res = await app.actions.createTeamArena(inp ? inp.value : '');
+          if ((!res || !res.ok) && btn) { btn.disabled = false; btn.textContent = '➕ Buat Arena Tim'; }
+        };
+        const joinCode = async () => {
+          const inp = this.root.querySelector('#arenaCodeInput');
+          const notice = this.root.querySelector('#arenaNotice');
+          const code = String(inp ? inp.value : '').trim().toUpperCase();
+          if (code.length < 4) { if (notice) notice.textContent = 'Kode arena minimal 4 huruf/angka.'; return; }
+          await app.actions.joinArenaByCode(code);
+        };
+        this.bind('#arenaCreate', create);
+        this.bind('#arenaJoinCode', joinCode);
+        this.bind('#arenaName', (el, e) => { if (e.key === 'Enter') { e.preventDefault(); create(); } }, 'keydown');
+        this.bind('#arenaCodeInput', (el, e) => { if (e.key === 'Enter') { e.preventDefault(); joinCode(); } }, 'keydown');
+        this.bind('#arenaList', (host, e) => {
+          const b = e.target && e.target.closest ? e.target.closest('[data-arena-id]') : null;
+          if (b) app.actions.joinArena(b.dataset.arenaId);
+        });
+        this.bind('#arenaLocal', () => app.actions.startArenaCoop());
+        this.bind('#arenaBack', () => app.actions.enterMenu());
+        this.bind('#arenaRefresh', () => refreshLobby());
+
+        const channel = subscribeArenaChanges(() => refreshLobby());
+        const timer = setInterval(() => { if (app.screen === 'arena' && !app.arena.current) refreshLobby(); }, 6000);
+        const cleanup = () => { clearInterval(timer); unsubscribeChannel(channel); };
+        this._arenaCleanup = cleanup;
+        this.onLeave(() => { if (this._arenaCleanup === cleanup) this._arenaCleanup = null; cleanup(); });
+        await refreshLobby();
+        return;
+      }
+
+      // Detail arena
+      const cur = app.arena.current;
+      const arena = cur.arena;
+      const isCaptain = arena.captainId === acc.id;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?arena=${encodeURIComponent(arena.code)}`;
+      this.root.innerHTML = `<div class="screen modal-screen"><div class="modal wide pop">
+        <div class="modal-head"><div>
+          <div class="modal-title">🤝 ${esc(arena.name)}</div>
+          <div class="modal-sub">${arena.status === 'open' ? 'Arena tim sedang terbuka. Ajak teman bergabung lewat link di bawah, atau minta mereka memilih arena ini dari daftar Arena Tim.' : 'Arena tim ini sudah ditutup kapten. Anggota tidak bisa bergabung lagi.'}</div>
+        </div><div class="brief-best" style="justify-content:flex-end">
+          <span class="chip gold">Kode: ${esc(arena.code)}</span>
+          <span class="chip">${arena.status === 'open' ? '🟢 Terbuka' : '🔒 Ditutup'}</span>
+        </div></div>
+        <div class="modal-body">
+          <div id="arenaNotice" class="auth-note" role="status">${esc(app.arena.notice || '')}</div>
+          ${arena.status === 'open' ? `<div class="panel arena-share">
+            <div class="section-label">🔗 Link Undangan untuk Teman</div>
+            <div class="arena-inline">
+              <input id="arenaLink" class="arena-input" type="text" readonly value="${esc(shareUrl)}" aria-label="Link arena" />
+              <button class="btn btn-primary" id="arenaCopy">📋 Salin Link</button>
+            </div>
+            <div class="muted" style="font:700 11px var(--body);margin-top:6px">Teman yang membuka link ini cukup mengisi nama dan asal sekolah untuk langsung bergabung.</div>
+          </div>` : ''}
+          <div class="arena-grid" style="margin-top:8px">
+            <div class="panel">
+              <div class="section-label">👥 Anggota Tim (<span id="arenaCount">${cur.members.length}</span>)</div>
+              <div id="arenaMembers" class="arena-members"></div>
+            </div>
+            <div class="panel">
+              <div class="section-label">🏆 Skor Tantangan Tim</div>
+              <div id="arenaScores" class="arena-members"><div class="muted" style="padding:10px">Memuat skor...</div></div>
+              <div class="arena-total">Total skor tim: <b>0</b> poin</div>
+              <p class="arena-desc" style="margin-top:8px">Setiap anggota bermain <b>Tantangan Tim</b> (Jungle Rush 90 detik, level sama untuk semua) di perangkatnya masing-masing. Skor terbaik tiap anggota dijumlahkan untuk skor tim.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot arena-foot">
+          <button class="btn btn-ghost" id="arenaLeave">← Daftar Arena</button>
+          <span class="spacer"></span>
+          ${isCaptain && arena.status === 'open' ? '<button class="btn btn-ghost" id="arenaClose">🔒 Tutup Arena</button>' : ''}
+          <button class="btn btn-secondary" id="arenaRefresh">🔄 Muat Ulang</button>
+          <button class="btn btn-secondary" id="arenaCoop">🤝 Team Adventure (1 perangkat)</button>
+          ${arena.status === 'open' ? '<button class="btn btn-primary btn-lg" id="arenaPlay">🏁 Main Tantangan Tim</button>' : ''}
+        </div>
+      </div></div>`;
+
+      const renderMembers = (members) => {
+        const host = this.root.querySelector('#arenaMembers');
+        const count = this.root.querySelector('#arenaCount');
+        if (count) count.textContent = members.length;
+        if (!host) return;
+        host.innerHTML = members.map((m) => {
+          const cap = m.playerId === arena.captainId;
+          return `<div class="arena-member">
+            <span class="arena-avatar">${cap ? '👑' : '🎮'}</span>
+            <div class="arena-member-txt"><b>${esc(m.name)}${m.playerId === acc.id ? ' <span class="chip cyan">Kamu</span>' : ''}</b><span>${esc(m.school)}${cap ? ' • Kapten' : ''}</span></div>
+          </div>`;
+        }).join('') || '<div class="muted" style="padding:10px">Belum ada anggota.</div>';
+      };
+      const renderScores = (members, scores) => {
+        const host = this.root.querySelector('#arenaScores');
+        const totalHost = this.root.querySelector('.arena-total');
+        if (!host) return;
+        if (scores === null) { host.innerHTML = '<div class="muted" style="padding:10px">Skor belum bisa dimuat. Periksa koneksi internet.</div>'; return; }
+        const best = new Map(scores.map((s) => [s.player_id, Number(s.score) || 0]));
+        const rows = members.map((m) => ({ name: m.name, playerId: m.playerId, score: best.get(m.playerId) || 0 }))
+          .sort((a, b) => b.score - a.score);
+        let total = 0;
+        host.innerHTML = rows.map((r, i) => {
+          total += r.score;
+          const medal = r.score > 0 ? (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '⭐') : '·';
+          return `<div class="arena-member">
+            <span class="arena-avatar">${medal}</span>
+            <div class="arena-member-txt"><b>${esc(r.name)}${r.playerId === acc.id ? ' (Kamu)' : ''}</b><span>${r.score > 0 ? fmtNum(r.score) + ' poin' : 'Belum main'}</span></div>
+          </div>`;
+        }).join('') || '<div class="muted" style="padding:10px">Belum ada anggota.</div>';
+        if (totalHost) totalHost.innerHTML = `Total skor tim: <b>${fmtNum(total)}</b> poin`;
+      };
+
+      const refreshDetail = async () => {
+        const id = app.arena.current && app.arena.current.arena.id;
+        if (!id) return;
+        const [found, scores] = await Promise.all([fetchArenaById(id), fetchArenaScores(id)]);
+        if (app.screen !== 'arena' || !app.arena.current) return;
+        if (!found) {
+          app.arena.current = null;
+          app.arena.notice = 'Arena sudah tidak tersedia.';
+          if (this.app.screen === 'arena') this.show('arena');
+          return;
+        }
+        app.arena.current = { arena: found.arena, members: found.members };
+        if (found.arena.status !== arena.status) { this.show('arena'); return; }
+        renderMembers(found.members);
+        renderScores(found.members, scores);
+      };
+
+      renderMembers(cur.members);
+      this.bind('#arenaPlay', () => app.actions.startArenaChallenge());
+      this.bind('#arenaCoop', () => app.actions.startArenaCoop());
+      this.bind('#arenaRefresh', () => { clickRefresh(); });
+      this.bind('#arenaLeave', () => app.actions.leaveArenaView());
+      if (isCaptain) this.bind('#arenaClose', () => app.actions.closeCurrentArena());
+      this.bind('#arenaCopy', async () => {
+        const inp = this.root.querySelector('#arenaLink');
+        const notice = this.root.querySelector('#arenaNotice');
+        let done = false;
+        try { await navigator.clipboard.writeText(shareUrl); done = true; } catch { /* coba cara lain */ }
+        if (!done && inp) { try { inp.focus(); inp.select(); inp.setSelectionRange(0, 9999); done = document.execCommand('copy'); } catch { done = false; } }
+        if (notice) notice.textContent = done ? 'Link arena disalin! Bagikan ke temanmu.' : 'Salin manual link ini: ' + shareUrl;
+      });
+      const clickRefresh = async () => {
+        const notice = this.root.querySelector('#arenaNotice');
+        await refreshDetail();
+        const n2 = this.root.querySelector('#arenaNotice');
+        if (n2) n2.textContent = (notice && notice.textContent) || '';
+      };
+
+      const channel = subscribeArenaChanges(() => refreshDetail());
+      const timer = setInterval(() => { if (app.screen === 'arena') refreshDetail(); }, 5000);
+      const cleanup = () => { clearInterval(timer); unsubscribeChannel(channel); };
+      this._arenaCleanup = cleanup;
+      this.onLeave(() => { if (this._arenaCleanup === cleanup) this._arenaCleanup = null; cleanup(); });
+      await refreshDetail();
+    },
+
+    // ------------------------------------------------------------
     // Chatroom (Supabase realtime)
     // ------------------------------------------------------------
     async render_chat() {
       const app = this.app;
-      const user = app.user;
-      const name = user ? (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name) || user.email || 'Petualang') : 'Tamu';
-      const avatar = user ? (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) : null;
-      const avatarHtml = avatar
-        ? '<img src="' + esc(avatar) + '" alt="" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:4px" />'
-        : '';
-      const userBadge = user
-        ? '<span class="chip cyan">' + avatarHtml + esc(name) + '</span><button class="btn btn-ghost btn-sm" id="chatLogout">Keluar</button>'
-        : '<button class="btn btn-primary btn-sm" id="chatLogin">Login Google</button>';
-      const inputDisabled = user ? '' : 'disabled';
+      const account = app.account;
+      const name = account ? account.name : 'Tamu';
+      const userBadge = account
+        ? '<span class="chip cyan">🎮 ' + esc(name) + ' • ' + esc(account.school) + '</span><button class="btn btn-ghost btn-sm" id="chatLogout">Keluar Akun</button>'
+        : '<button class="btn btn-primary btn-sm" id="chatLogin">Daftar / Masuk</button>';
+      const inputDisabled = account ? '' : 'disabled';
 
       this.root.innerHTML = '<div class="screen modal-screen"><div class="modal wide pop chat-modal">'
         + '<div class="modal-head">'
-        + '<div><div class="modal-title">CHATROOM PETUALANG</div><div class="modal-sub">Ngobrol dengan pemain lain secara real-time. Login Google untuk mengirim pesan.</div></div>'
+        + '<div><div class="modal-title">CHATROOM PETUALANG</div><div class="modal-sub">Ngobrol dengan pemain lain secara real-time. Daftar dengan nama &amp; asal sekolah untuk mengirim pesan.</div></div>'
         + '<div class="brief-best" style="justify-content:flex-end">' + userBadge + '</div>'
         + '</div>'
         + '<div class="modal-body" style="display:flex;flex-direction:column;gap:8px">'
         + '<div id="chatNotice" class="auth-note" role="status">' + esc(app.authNotice || '') + '</div>'
         + '<div id="chatMessages" class="chat-messages" style="flex:1;min-height:360px;max-height:420px;overflow-y:auto;padding:10px;background:rgba(10,7,28,0.55);border-radius:12px;border:1px solid rgba(125,243,255,0.25)"></div>'
         + '<div style="display:flex;gap:8px;align-items:center">'
-        + '<input id="chatInput" type="text" maxlength="240" placeholder="' + (user ? 'Tulis pesan...' : 'Login Google untuk chat') + '" ' + inputDisabled + ' style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(125,243,255,0.35);background:rgba(18,12,45,0.8);color:#fff;font:700 14px var(--body)" />'
+        + '<input id="chatInput" type="text" maxlength="240" placeholder="' + (account ? 'Tulis pesan...' : 'Daftar dulu untuk chat') + '" ' + inputDisabled + ' style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(125,243,255,0.35);background:rgba(18,12,45,0.8);color:#fff;font:700 14px var(--body)" />'
         + '<button class="btn btn-primary" id="chatSend" ' + inputDisabled + '>Kirim</button>'
         + '</div>'
         + '<div class="muted" style="font:700 11px var(--body)">Pesan disimpan di Supabase dan muncul real-time untuk semua pemain.</div>'
@@ -630,7 +1017,7 @@ export function installMenuScreens(UI) {
 
       const messagesHost = () => this.root.querySelector('#chatMessages');
       const renderMsg = (m) => {
-        const mine = !!(user && m.user_id && m.user_id === user.id);
+        const mine = !!(account && m.user_id && m.user_id === account.id);
         const time = m.created_at ? new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
         const ava = m.avatar_url
           ? '<img src="' + esc(m.avatar_url) + '" alt="" style="width:28px;height:28px;border-radius:50%;flex-shrink:0" />'
@@ -638,7 +1025,7 @@ export function installMenuScreens(UI) {
         return '<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;' + (mine ? 'flex-direction:row-reverse;' : '') + '">'
           + ava
           + '<div style="max-width:78%;background:' + (mine ? 'rgba(125,243,255,0.18)' : 'rgba(255,255,255,0.08)') + ';border:1px solid ' + (mine ? 'rgba(125,243,255,0.4)' : 'rgba(255,255,255,0.12)') + ';padding:8px 12px;border-radius:12px">'
-          + '<div style="font:800 12px var(--body);color:' + (mine ? '#7df3ff' : '#ffe27a') + ';margin-bottom:2px">' + esc(m.user_name || 'Petualang') + ' <span style="font:700 10px var(--body);color:var(--muted);margin-left:6px">' + esc(time) + '</span></div>'
+          + '<div style="font:800 12px var(--body);color:' + (mine ? '#7df3ff' : '#ffe27a') + ';margin-bottom:2px">' + esc(m.user_name || 'Petualang') + (m.school ? ' <span style="font:700 10px var(--body);color:var(--muted)">• ' + esc(m.school) + '</span>' : '') + ' <span style="font:700 10px var(--body);color:var(--muted);margin-left:6px">' + esc(time) + '</span></div>'
           + '<div style="font:700 14px var(--body);color:#fff;white-space:pre-wrap;word-break:break-word">' + esc(m.text || '') + '</div>'
           + '</div></div>';
       };
@@ -665,16 +1052,19 @@ export function installMenuScreens(UI) {
         host.scrollTop = host.scrollHeight;
       });
 
-      this.bind('#chatBack', () => { if (this._chatChannel) { unsubscribeChat(this._chatChannel); this._chatChannel = null; } app.actions.closeSub(); });
+      const cleanupChat = () => { if (this._chatChannel) { unsubscribeChat(this._chatChannel); this._chatChannel = null; } };
+      this._chatCleanup = cleanupChat;
+      this.onLeave(() => { if (this._chatCleanup === cleanupChat) this._chatCleanup = null; cleanupChat(); });
+      this.bind('#chatBack', () => { cleanupChat(); app.actions.closeSub(); });
       this.bind('#chatRefresh', () => loadMessages());
-      this.bind('#chatLogin', () => app.actions.googleLogin());
-      this.bind('#chatLogout', () => app.actions.googleLogout());
+      this.bind('#chatLogin', () => app.actions.openRegister('chat'));
+      this.bind('#chatLogout', () => app.actions.logoutAccount());
       const send = async () => {
         const input = this.root.querySelector('#chatInput');
         if (!input) return;
         const val = input.value;
         if (!val.trim()) return;
-        const ok = await sendChatMessage(app.user, val);
+        const ok = await sendChatMessage(app.account, val);
         const notice = this.root.querySelector('#chatNotice');
         if (ok) { input.value = ''; if (notice) notice.textContent = ''; }
         else if (notice) notice.textContent = 'Pesan gagal dikirim. Periksa koneksi internet lalu coba lagi.';

@@ -42,9 +42,21 @@ export class UI {
     this._acc = 0;
     this._hudCache = {};
     this._bossName = '';
+    this._leaveHooks = [];
+  }
+
+  // Jalankan pembersihan (langganan realtime, timer) saat layar ditinggalkan.
+  onLeave(fn) {
+    if (typeof fn === 'function') this._leaveHooks.push(fn);
+  }
+
+  runLeaveHooks() {
+    const hooks = this._leaveHooks.splice(0);
+    for (const fn of hooks) { try { fn(); } catch { /* ignore */ } }
   }
 
   hide() {
+    this.runLeaveHooks();
     this.root.innerHTML = '';
     this.current = null;
   }
@@ -52,6 +64,7 @@ export class UI {
   show(name, params = {}) {
     const fn = this['render_' + name];
     if (!fn) { console.warn('[UI] layar tidak dikenal:', name); return; }
+    this.runLeaveHooks();
     this.current = name;
     this.params = params;
     this.app.screen = name;
@@ -307,9 +320,8 @@ export class UI {
     const nextWorld = WORLDS[next.worldIndex];
     const nextCleared = pr.levels[next.id] && pr.levels[next.id].cleared;
     const game = pr.achievements ? Object.keys(pr.achievements).length : 0;
-    const u = app.user;
-    const uName = u ? ((u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || u.email || 'Petualang') : '';
-    const uAvatar = u ? (u.user_metadata && (u.user_metadata.avatar_url || u.user_metadata.picture)) : null;
+    const acc = app.account;
+    const invite = app.pendingArenaCode;
 
     const btn = (id, ico, title, sub, cls = '') => `<button class="menu-btn ${cls}" id="${id}"><span class="mb-ico">${ico}</span><span class="mb-txt"><span class="mb-title">${title}</span><span class="mb-sub">${sub}</span></span><span class="mb-arrow">›</span></button>`;
 
@@ -322,7 +334,7 @@ export class UI {
         </div></div>
         <div class="menu-list">
           ${btn('mPlay', '🚀', 'PLAY', 'Mulai petualangan solo', 'primary')}
-          ${btn('mTeam', '🤝', 'TEAM ADVENTURE', 'Co-op lokal 2 pemain dalam satu perangkat', 'team')}
+          ${btn('mTeam', '🤝', 'TEAM ADVENTURE', 'Buat arena tim & ajak teman bergabung', 'team')}
           ${btn('mArcade', '🏆', 'ARCADE CHALLENGE', 'Kompetisi bergantian 2–6 pemain', 'arcade')}
           ${btn('mChars', '🧙', 'CHARACTER', 'Lihat dan pilih karakter favoritmu')}
           ${btn('mMap', '🗺️', 'WORLD MAP', '7 dunia • 21 level • 7 bos')}
@@ -330,13 +342,15 @@ export class UI {
           ${btn('mSettings', '⚙️', 'SETTINGS', 'Musik, suara, dan kontrol')}
         </div>
         <div class="menu-foot">
-          ${u ? `<span class="chip cyan" title="Akun Google">${uAvatar ? `<img src="${esc(uAvatar)}" alt="" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:4px" />` : ''}${esc(uName)}</span>` : ''}
-          <button class="btn btn-ghost btn-sm" id="mGoogle">${app.user ? '🚪 Logout Google' : '🔐 Login Google'}</button>
+          ${acc ? `<span class="chip cyan" title="Pemain terdaftar">🎮 ${esc(acc.name)} • ${esc(acc.school)}</span>` : ''}
+          <button class="btn btn-ghost btn-sm" id="mAccount">${acc ? '🚪 Keluar Akun' : '🔐 Daftar / Masuk'}</button>
+          <button class="btn btn-ghost btn-sm" id="mOutfit">👗 Kustomisasi</button>
           <button class="btn btn-ghost btn-sm" id="mShop">⚔️ Toko Senjata</button>
           <button class="btn btn-ghost btn-sm" id="mScores">🏅 Papan Skor</button>
           <button class="btn btn-ghost btn-sm" id="mChat">💬 Chatroom</button>
           <button class="btn btn-ghost btn-sm" id="mAch">🎖️ Pencapaian</button>
           <button class="btn btn-ghost btn-sm" id="mTut">❓ Tutorial</button>
+          ${invite && !acc ? `<div class="auth-note">🎟️ Kamu diundang ke Arena Tim kode <b>${esc(invite)}</b>. Klik Daftar / Masuk untuk bergabung.</div>` : ''}
           ${app.authNotice ? `<div class="auth-note">${esc(app.authNotice)}</div>` : ''}
         </div>
       </div>
@@ -370,12 +384,12 @@ export class UI {
           </div>
           <button class="btn btn-blue btn-sm" id="mContinue">Lanjutkan →</button>
         </div>
-        <div class="menu-tip">Multiplayer hanya <b>lokal dalam satu perangkat</b>.<br/>Progres tersimpan otomatis di browser ini.</div>
+        <div class="menu-tip">Arena Tim: buat arena, bagikan link, teman daftar dengan nama &amp; sekolah.<br/>Progres tersimpan otomatis di browser ini.</div>
       </div>
     </div>`;
 
     this.bind('#mPlay', () => this.app.actions.openCharSelect('solo'));
-    this.bind('#mTeam', () => this.app.actions.openCharSelect('team'));
+    this.bind('#mTeam', () => this.app.actions.openTeamArena());
     this.bind('#mArcade', () => this.app.actions.openArcadeSetup());
     this.bind('#mChars', () => this.app.actions.openCharSelect('browse'));
     this.bind('#mMap', () => this.app.actions.openWorldMap(suggestedWorld(pr)));
@@ -386,7 +400,8 @@ export class UI {
     this.bind('#mAch', () => this.app.actions.openAchievements('menu'));
     this.bind('#mTut', () => this.app.actions.openTutorial('menu'));
     this.bind('#mShop', () => this.app.actions.openShop());
-    this.bind('#mGoogle', () => { if (app.user) app.actions.googleLogout(); else app.actions.googleLogin(); });
+    this.bind('#mOutfit', () => this.app.actions.openOutfit());
+    this.bind('#mAccount', () => { if (app.account) app.actions.logoutAccount(); else app.actions.openRegister(invite ? 'arena' : 'menu', invite || ''); });
     this.bind('#mContinue', () => this.app.actions.startLevel(next.worldIndex, next.levelIndex));
   }
 }

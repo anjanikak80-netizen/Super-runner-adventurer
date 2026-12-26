@@ -432,6 +432,50 @@ export const WEAPONS = [
 
 export function getWeapon(id) { return WEAPONS.find((w) => w.id === id) || null; }
 
+// ---------- Outfit customization (pakaian, rambut, sepatu, aksesori) ----------
+export const DEFAULT_OUTFIT = { clothes: 'classic', hair: 'natural', shoes: 'classic', accessory: 'none' };
+
+export const OUTFIT_CLOTHES = [
+  { id: 'classic', name: 'Warna Asli', main: null },
+  { id: 'ocean', name: 'Biru Laut', main: '#2563eb', main2: '#4f8cff', shirt: '#e8f3ff', pants: '#16306b', pants2: '#21408f', boots: '#0f766e', boots2: '#22b8a8', accent: '#ffcb47', accent2: '#ffe27a' },
+  { id: 'flame', name: 'Merah Api', main: '#dc2f3f', main2: '#f25563', shirt: '#ffe9d6', pants: '#4a1f2e', pants2: '#6b2c41', boots: '#6b3a1e', boots2: '#93552c', accent: '#ffcb47', accent2: '#ffe27a' },
+  { id: 'star', name: 'Ungu Bintang', main: '#7c3aed', main2: '#a47bff', shirt: '#f2e9ff', pants: '#2e1a66', pants2: '#43288f', boots: '#c026d3', boots2: '#ef86ff', accent: '#ffe27a', accent2: '#fff3b0' },
+  { id: 'forest', name: 'Hijau Rimba', main: '#1f9d55', main2: '#3cc774', shirt: '#f2ffe2', pants: '#1f3d2b', pants2: '#2f6040', boots: '#7a4a1f', boots2: '#a86a30', accent: '#ffd166', accent2: '#ffe9a8' },
+  { id: 'gold', name: 'Emas Raja', main: '#d99a1c', main2: '#f5c043', shirt: '#fff7e0', pants: '#3b2a8c', pants2: '#5646b8', boots: '#8a5631', boots2: '#b07a45', accent: '#7c3aed', accent2: '#a78bfa' },
+  { id: 'teal', name: 'Toska Laut', main: '#0d9488', main2: '#2dd4bf', shirt: '#e6fffb', pants: '#0f3d4a', pants2: '#176075', boots: '#0369a1', boots2: '#38bdf8', accent: '#ffcb47', accent2: '#ffe27a' },
+  { id: 'pink', name: 'Merah Muda', main: '#ec4899', main2: '#f77fbd', shirt: '#fff0f7', pants: '#4a1d4a', pants2: '#6b2a66', boots: '#8b5cf6', boots2: '#b79bff', accent: '#ffe27a', accent2: '#fff3b0' }
+];
+
+export const OUTFIT_HAIR = [
+  { id: 'natural', name: 'Warna Asli' },
+  { id: 'black', name: 'Hitam', hair: '#2b2330', hair2: '#40354a' },
+  { id: 'gold', name: 'Emas', hair: '#f0b429', hair2: '#ffd970' },
+  { id: 'pink', name: 'Merah Muda', hair: '#f0559b', hair2: '#ff8cc6' },
+  { id: 'blue', name: 'Biru', hair: '#3b7ddd', hair2: '#6fa8ff' },
+  { id: 'green', name: 'Hijau', hair: '#2fa86a', hair2: '#63d99a' },
+  { id: 'white', name: 'Putih', hair: '#eef0ff', hair2: '#ffffff' },
+  { id: 'red', name: 'Merah', hair: '#cf3b2a', hair2: '#f2634b' }
+];
+
+export const OUTFIT_SHOES = [
+  { id: 'classic', name: 'Warna Asli' },
+  { id: 'red', name: 'Merah', boots: '#d92d3f', boots2: '#f45b6a' },
+  { id: 'blue', name: 'Biru', boots: '#2563eb', boots2: '#60a5fa' },
+  { id: 'gold', name: 'Emas', boots: '#d99a1c', boots2: '#f7cf5c' },
+  { id: 'green', name: 'Hijau', boots: '#1f9d55', boots2: '#4ade80' },
+  { id: 'pink', name: 'Pink', boots: '#ec4899', boots2: '#f9a8d4' },
+  { id: 'white', name: 'Putih', boots: '#eef2ff', boots2: '#ffffff' },
+  { id: 'black', name: 'Hitam', boots: '#2f3345', boots2: '#4b5068' }
+];
+
+export const OUTFIT_ACCESSORIES = [
+  { id: 'none', name: 'Tanpa Aksesori' },
+  { id: 'cape', name: 'Jubah Pahlawan' },
+  { id: 'wings', name: 'Sayap Bintang' },
+  { id: 'halo', name: 'Halo Emas' },
+  { id: 'sparkles', name: 'Kilau Bintang' }
+];
+
 export const ACHIEVEMENTS = [
   { id: 'first_step', name: 'Langkah Pertama', desc: 'Selesaikan level pertamamu.', stat: 'levelsCleared', target: 1, icon: 'boots', reward: { xp: 100, coins: 50 } },
   { id: 'chest_opener', name: 'Pembuka Peti', desc: 'Buka 10 peti harta karun.', stat: 'chests', target: 10, icon: 'mystery', reward: { xp: 150, coins: 100 } },
@@ -471,6 +515,18 @@ export function getArcadeTitle(score) {
 }
 
 export const PUZZLE_SYMBOLS = ['moon', 'star', 'sun', 'leaf', 'eye', 'wave'];
+
+// Mood lingkungan per level (selaras dengan levelVariant di run-core.js).
+export const LEVEL_MOODS = [
+  { id: 'day', name: 'Pagi Cerah', emoji: '☀️' },
+  { id: 'sunset', name: 'Senja Emas', emoji: '🌇' },
+  { id: 'night', name: 'Malam Bintang', emoji: '🌙' },
+  { id: 'dawn', name: 'Fajar Aura', emoji: '🌅' }
+];
+export function levelMood(worldIndex, levelIndex) {
+  const v = ((worldIndex * 3 + (levelIndex || 0)) % LEVEL_MOODS.length + LEVEL_MOODS.length) % LEVEL_MOODS.length;
+  return LEVEL_MOODS[v];
+}
 
 export const ARCADE_CONFIG = {
   seed: 7772026, timeLimit: 90, length: 4100, generation: 'arcade',

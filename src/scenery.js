@@ -504,26 +504,62 @@ function drawTemple(ctx, camX, t, p) {
 
 const DRAWERS = { jungle: drawJungle, desert: drawDesert, ice: drawIce, dragon: drawDragon, sea: drawSea, castle: drawCastle, temple: drawTemple };
 
+// Mood lingkungan per level: 0 = pagi cerah, 1 = senja emas, 2 = malam bintang, 3 = fajar aura.
+function drawMoodOverlay(ctx, theme, t, v) {
+  if (v === 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, 'rgba(255,138,60,0.44)');
+    g.addColorStop(0.45, 'rgba(255,170,90,0.18)');
+    g.addColorStop(1, 'rgba(120,40,80,0.22)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    glow(ctx, 980, 180, 360, '#ffe08a', 0.35);
+    circle(ctx, 980, 180, 58, 'rgba(255,236,170,0.88)');
+    for (let i = 0; i < 4; i++) {
+      const bx = ((i * 310 + t * 26) % (VIEW_W + 80)) - 40;
+      const by = 150 + (i % 2) * 46 + Math.sin(t * 2 + i) * 8;
+      line(ctx, bx - 10, by - 4, bx, by, 'rgba(60,30,60,0.5)', 2.6);
+      line(ctx, bx, by, bx + 10, by - 4, 'rgba(60,30,60,0.5)', 2.6);
+    }
+  } else if (v === 2) {
+    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, 'rgba(10,14,58,0.72)');
+    g.addColorStop(0.55, 'rgba(24,28,92,0.42)');
+    g.addColorStop(1, 'rgba(20,12,56,0.3)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    const rand = seededRand(9001 + theme.length * 37);
+    for (let i = 0; i < 42; i++) {
+      const x = rand() * VIEW_W;
+      const y = rand() * 340;
+      const a = 0.35 + 0.55 * Math.abs(Math.sin(t * 1.3 + i * 1.7));
+      if (i % 7 === 0) star(ctx, x, y, 4 + (i % 3) * 1.3, 1.7, `rgba(255,246,200,${a})`);
+      else circle(ctx, x, y, 1 + (i % 3) * 0.5, `rgba(230,236,255,${a})`);
+    }
+    glow(ctx, 1040, 120, 220, '#fff4d0', 0.4);
+    circle(ctx, 1040, 120, 46, '#fff4d0');
+    circle(ctx, 1025, 106, 10, 'rgba(210,195,165,0.5)');
+    circle(ctx, 1056, 134, 13, 'rgba(210,195,165,0.42)');
+    circle(ctx, 1048, 98, 6, 'rgba(210,195,165,0.45)');
+  } else if (v === 3) {
+    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, 'rgba(160,110,255,0.38)');
+    g.addColorStop(0.5, 'rgba(255,150,215,0.16)');
+    g.addColorStop(1, 'rgba(90,220,200,0.14)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    glow(ctx, 240, 150, 300, '#ffb3e6', 0.3);
+    glow(ctx, 1040, 220, 260, '#7df3ff', 0.22);
+  }
+}
+
 export function drawBackground(ctx, theme, camX, t, variant = 0) {
   const p = PALS[theme] || PALS.jungle;
+  const v = ((Math.round(variant) % 4) + 4) % 4;
   ctx.save();
   (DRAWERS[theme] || drawJungle)(ctx, camX, t, p);
+  drawMoodOverlay(ctx, theme, t, v);
   // gentle top/bottom vignette
-  const v = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  v.addColorStop(0, 'rgba(15,10,45,0.16)'); v.addColorStop(0.22, 'rgba(15,10,45,0)'); v.addColorStop(0.86, 'rgba(15,10,45,0)'); v.addColorStop(1, 'rgba(15,10,45,0.28)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  // per-level mood tint so each level feels different
-  const moods = [
-    'rgba(0,0,0,0)',
-    'rgba(255,170,90,0.16)',
-    'rgba(90,140,255,0.18)',
-    'rgba(120,220,170,0.16)'
-  ];
-  if (variant > 0) {
-    const mg = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-    mg.addColorStop(0, moods[variant]); mg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = mg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  }
+  const vg = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+  vg.addColorStop(0, 'rgba(15,10,45,0.16)'); vg.addColorStop(0.22, 'rgba(15,10,45,0)'); vg.addColorStop(0.86, 'rgba(15,10,45,0)'); vg.addColorStop(1, 'rgba(15,10,45,0.28)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   ctx.restore();
 }
 
@@ -610,6 +646,35 @@ export function drawWeather(ctx, theme, t, variant = 0) {
       else circle(ctx, x, y, 1.4 + q.s * 1.2, `rgba(255,222,140,${a})`);
     }
   }
+  // Extra particles per mood: 1 = kelopak senja, 2 = kunang-kunang malam, 3 = debu kilau fajar.
+  const v = ((Math.round(variant) % 4) + 4) % 4;
+  if (v === 1) {
+    for (let i = 0; i < 18; i++) {
+      const q = pts[i];
+      const x = ((q.x * (VIEW_W + 120) + t * (50 + q.s * 30)) % (VIEW_W + 120)) - 60;
+      const y = ((q.y * VIEW_H + t * (38 + q.s * 22)) % VIEW_H);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.6 + q.p) * 1.1 + q.p);
+      ellipse(ctx, 0, 0, 6.5 * q.s, 3 * q.s, i % 2 ? 'rgba(255,196,110,0.62)' : 'rgba(255,236,170,0.55)');
+      ctx.restore();
+    }
+  } else if (v === 2) {
+    for (let i = 0; i < 16; i++) {
+      const q = pts[i];
+      const x = (q.x * VIEW_W + Math.sin(t * 0.7 + q.p) * 50) % VIEW_W;
+      const y = ((q.y * VIEW_H - t * (16 + q.s * 18) + VIEW_H * 2) % VIEW_H);
+      const a = 0.35 + 0.5 * Math.abs(Math.sin(t * 2.4 + q.p));
+      glow(ctx, x, y, 16, i % 3 === 0 ? '#ffe27a' : '#9ff3ff', a * 0.75);
+      circle(ctx, x, y, 1.8 + q.s, `rgba(255,250,200,${a})`);
+    }
+  } else if (v === 3) {
+    for (let i = 0; i < 20; i++) {
+      const q = pts[i];
+      const x = ((q.x * VIEW_W + Math.sin(t * 0.9 + q.p) * 60 + t * 20) % VIEW_W);
+      const y = ((q.y * VIEW_H + Math.cos(t * 1.1 + q.p) * 40) % VIEW_H);
+      const tw = 0.5 + 0.5 * Math.sin(t * 4 + q.p);
+      star(ctx, x, y, 3.2 + q.s * 2.2 * tw, 1.3, i % 3 === 0 ? 'rgba(255,190,235,0.75)' : (i % 3 === 1 ? 'rgba(160,240,255,0.75)' : 'rgba(255,240,170,0.75)'));
+    }
+  }
   ctx.restore();
 }
 
@@ -634,6 +699,32 @@ export function drawForeground(ctx, theme, camX, t, variant = 0) {
       const x = tile(i, 3, 760, camX, 1.1, 260);
       ctx.fillStyle = 'rgba(10,7,28,0.72)';
       ctx.beginPath(); ctx.ellipse(x, -10, 160, 70, 0, 0, Math.PI); ctx.fill();
+    }
+  }
+  // Foreground extras per mood.
+  const v = ((Math.round(variant) % 4) + 4) % 4;
+  if (v === 1) {
+    for (let i = 0; i < 6; i++) {
+      const x = ((i * 240 + 80 - camX * 1.15) % (VIEW_W + 240) + VIEW_W + 240) % (VIEW_W + 240) - 120;
+      const y = 660 + Math.sin(t * 1.4 + i) * 6;
+      glow(ctx, x, y, 34, '#ffb347', 0.35);
+      circle(ctx, x, y, 5, 'rgba(255,226,150,0.85)');
+    }
+  } else if (v === 2) {
+    const g = ctx.createLinearGradient(0, VIEW_H - 170, 0, VIEW_H);
+    g.addColorStop(0, 'rgba(40,40,110,0)'); g.addColorStop(1, 'rgba(40,40,110,0.32)');
+    ctx.fillStyle = g; ctx.fillRect(0, VIEW_H - 170, VIEW_W, 170);
+    for (let i = 0; i < 8; i++) {
+      const x = (i * 173 + Math.sin(t * 0.6 + i) * 40 + VIEW_W) % VIEW_W;
+      const y = VIEW_H - 90 - (i % 4) * 36 + Math.sin(t * 2 + i) * 10;
+      glow(ctx, x, y, 14 + Math.sin(t * 3 + i) * 4, '#ffe27a', 0.5);
+      circle(ctx, x, y, 2.2, 'rgba(255,250,210,0.9)');
+    }
+  } else if (v === 3) {
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 157 + t * 46) % (VIEW_W + 80)) - 40;
+      const y = VIEW_H - 40 - ((i * 83 + t * 22) % 150) + Math.sin(t * 1.8 + i) * 10;
+      ellipse(ctx, x, y, 9, 4.5, i % 2 ? 'rgba(255,170,225,0.35)' : 'rgba(150,240,255,0.3)', null, 0, Math.sin(t + i));
     }
   }
   ctx.restore();

@@ -3,7 +3,7 @@
 // ============================================================
 import {
   WORLDS, LEVELS, ARCADE_CONFIG, ARCADE_TITLES, ANIMALS, DIFFICULTY_LABEL,
-  getCharacter, getUnlockedCharacters, getItemInfo, getArcadeTitle
+  getCharacter, getUnlockedCharacters, getItemInfo, getArcadeTitle, levelMood
 } from './data.js';
 import {
   esc, fmtNum, fmtTime, iconTag, paintIcons, getNextLevelAfter, missionPreview, hudPuzzleText,
@@ -30,6 +30,7 @@ export function installGameScreens(UI) {
       const missions = missionPreview(def, hiddenInfo.nameId);
       const rec = pr.levels[def.id];
       const isBoss = def.gate === 'boss';
+      const mood = levelMood(wi, li);
       const animal = ANIMALS[(wi + 1) % ANIMALS.length];
 
       const mRows = missions.map((m) => `<div class="mission-preview-row ${m.main ? '' : 'side'}">
@@ -74,6 +75,7 @@ export function installGameScreens(UI) {
               <span class="world-pill">${['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'][wi]} DUNIA ${wi + 1} • ${esc(world.name)}</span>
               <span class="chip ${def.difficulty}">${DIFFICULTY_LABEL[def.difficulty] || 'Normal'}</span>
               <span class="chip ${team ? 'cyan' : ''}">${team ? '🤝 Team Adventure' : '🚀 Solo Adventure'}</span>
+              <span class="chip mood-chip">${mood.emoji} ${mood.name}</span>
               ${isBoss ? '<span class="chip purple">👑 Boss Battle</span>' : ''}
             </div>
             <div class="modal-title">${isBoss ? '👑 ' : ''}${esc(def.name)}</div>

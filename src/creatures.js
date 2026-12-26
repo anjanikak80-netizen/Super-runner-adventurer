@@ -73,6 +73,10 @@ const M_DRAW = {
     cuteEyes(ctx, -8, 9, -22, 5, o.state === 'hurt' ? 'hurt' : o.state === 'attack' ? 'happy' : 'open');
     ctx.beginPath(); ctx.arc(1, -13, 5, 0.12 * Math.PI, 0.88 * Math.PI); ctx.strokeStyle = OUT; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
     ellipse(ctx, -15, -15, 4, 2.6, 'rgba(255,120,140,0.4)'); ellipse(ctx, 16, -15, 4, 2.6, 'rgba(255,120,140,0.4)');
+    // bubbles inside jelly + sparkle
+    circle(ctx, -9 + Math.sin(t * 2.2) * 2, -19 - ((t * 18) % 18), 2.6, 'rgba(255,255,255,0.4)');
+    circle(ctx, 6 + Math.cos(t * 2) * 2, -14 - ((t * 14 + 6) % 16), 2.0, 'rgba(220,255,240,0.45)');
+    star(ctx, 15, -35 + Math.sin(t * 4) * 2, 4, 1.7, 'rgba(255,250,200,0.85)');
     // drips
     circle(ctx, -19, -3 + Math.sin(t * 5) * 1.5, 3, '#58db86');
     circle(ctx, 20, -2 + Math.cos(t * 5) * 1.5, 2.4, '#58db86');
@@ -110,6 +114,10 @@ const M_DRAW = {
     } else {
       ctx.beginPath(); ctx.arc(-11, -14, 4.4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
     }
+    // extra tiny eyes + abdomen star marking
+    circle(ctx, -23, -24, 1.8, '#ffffff', OUT, 1.2); circle(ctx, 0, -24, 1.8, '#ffffff', OUT, 1.2);
+    circle(ctx, -15, -29 - Math.abs(Math.sin(cyc)) * 2, 2.2, 'rgba(255,240,160,0.85)');
+    star(ctx, 13, -22, 5, 2.2, 'rgba(255,225,120,0.75)');
   },
 
   mushroom(ctx, o) {
@@ -135,6 +143,12 @@ const M_DRAW = {
     ctx.beginPath(); ctx.moveTo(-13, -31); ctx.lineTo(-4, -27); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(14, -31); ctx.lineTo(5, -27); ctx.stroke();
     if (o.state === 'attack') ellipse(ctx, 1, -14, 4.5, 5.5, '#5b2338', OUT, 2.2); else { ctx.beginPath(); ctx.arc(1, -17, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = 2.4; ctx.stroke(); }
+    // spore puffs + cap shine
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.6 + i * 0.33) % 1;
+      circle(ctx, -26 + i * 24, -62 - k * 26, 3.4 * (1 - k * 0.5), `rgba(255,236,170,${0.5 * (1 - k)})`);
+    }
+    ctx.beginPath(); ctx.ellipse(-11, -51, 10, 4, -0.35, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill();
   },
 
   scorpion(ctx, o) {
@@ -173,6 +187,11 @@ const M_DRAW = {
     // eyes
     cuteEyes(ctx, -8, 5, -25, 4.4, o.state === 'hurt' ? 'hurt' : 'open');
     ctx.beginPath(); ctx.arc(-1, -17, 4.2, 0.1 * Math.PI, 0.9 * Math.PI); ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
+    // glowing stinger + armor glints
+    glow(ctx, 18, -58 + Math.sin(t * 5 + 0.6) * 4, 18, '#ff7a5e', 0.5);
+    line(ctx, -12, -30, -4, -33, 'rgba(255,255,255,0.45)', 2.4);
+    line(ctx, 2, -31, 10, -33, 'rgba(255,255,255,0.35)', 2.2);
+    star(ctx, -15, -36, 3.6, 1.5, 'rgba(255,240,180,0.8)');
   },
 
   snake(ctx, o) {
@@ -199,6 +218,8 @@ const M_DRAW = {
     ctx.beginPath(); ctx.moveTo(-1, 6); ctx.lineTo(-1, 6 + tl); ctx.lineTo(-6, 10 + tl); ctx.moveTo(-1, 6 + tl); ctx.lineTo(4, 10 + tl);
     ctx.strokeStyle = '#ff5a6e'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
     ellipse(ctx, -10, 4, 3, 2, 'rgba(255,120,140,0.4)');
+    star(ctx, -4, -8, 4.2, 1.8, 'rgba(255,238,150,0.85)');
+    line(ctx, -25, -38, -18, -42, 'rgba(255,255,255,0.35)', 2.2);
     ctx.restore();
   },
 
@@ -229,6 +250,15 @@ const M_DRAW = {
     if (o.state === 'hurt') cuteEyes(ctx, -9, 9, -44, 4.4, 'hurt'); else { ellipse(ctx, -9, -44, 6, 5, '#ffe27a', OUT, 2.2); ellipse(ctx, 9, -44, 6, 5, '#ffe27a', OUT, 2.2); circle(ctx, -8, -43, 2.2, OUT); circle(ctx, 10, -43, 2.2, OUT); }
     fillRR(ctx, -11, -31, 22, 6, 3, '#5e6875', OUT, 2.2);
     line(ctx, -6, -28, -6, -25, '#c4cedb', 2); line(ctx, 0, -28, 0, -25, '#c4cedb', 2); line(ctx, 6, -28, 6, -25, '#c4cedb', 2);
+    // glowing rune cracks + orbiting pebbles + moss flowers
+    glow(ctx, 12, -46, 14, '#ffe27a', 0.45);
+    line(ctx, 10, -52, 20, -64, '#ffe27a', 2.4);
+    line(ctx, 20, -64, 14, -70, '#ffe27a', 2);
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.4 + i * (TAU / 3);
+      circle(ctx, Math.cos(a) * 36, -36 + Math.sin(a) * 9, 3.4, '#9aa5b1', OUT, 1.8);
+    }
+    circle(ctx, -20, -62, 4, 'rgba(103,183,99,0.9)'); circle(ctx, -12, -67, 3, 'rgba(140,220,130,0.9)');
   },
 
   yeti(ctx, o) {
@@ -256,6 +286,13 @@ const M_DRAW = {
     poly(ctx, [[-9, -34], [-4, -29], [-1, -34]], '#ffffff', OUT, 1.8); poly(ctx, [[1, -34], [4, -29], [9, -34]], '#ffffff', OUT, 1.8);
     // fur tufts
     for (let i = 0; i < 4; i++) { line(ctx, -16 + i * 11, -22, -13 + i * 11, -14, 'rgba(70,120,160,0.35)', 2.4); }
+    // frost breath + icy sparkles
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.7 + i * 0.33) % 1;
+      circle(ctx, 16 + k * 22, -38 - k * 8 + Math.sin(t * 3 + i) * 2, 5 * (1 - k * 0.6), `rgba(220,246,255,${0.55 * (1 - k)})`);
+    }
+    star(ctx, -26, -60 + Math.sin(t * 3) * 2, 4, 1.7, 'rgba(220,248,255,0.9)');
+    circle(ctx, -12, -36, 3, 'rgba(255,150,170,0.35)'); circle(ctx, 12, -36, 3, 'rgba(255,150,170,0.35)');
   },
 
   icebat(ctx, o) {
@@ -278,6 +315,10 @@ const M_DRAW = {
     ellipse(ctx, 0, -16, 4, 3, '#264a80', OUT, 1.8);
     poly(ctx, [[-6, -13], [-4, -8], [-2, -13]], '#ffffff', OUT, 1.6); poly(ctx, [[2, -13], [4, -8], [6, -13]], '#ffffff', OUT, 1.6);
     star(ctx, -20, -46 + Math.sin(t * 4) * 3, 4.5, 2, '#dff8ff'); star(ctx, 22, -40 + Math.cos(t * 4) * 3, 3.6, 1.6, '#dff8ff');
+    // ice crystal crest + wing frost trail
+    poly(ctx, [[-4, -38], [0, -50], [4, -38]], '#dff8ff', OUT, 1.8);
+    circle(ctx, 0, -27, 2.4, 'rgba(255,255,255,0.75)');
+    line(ctx, -30, -22 + Math.sin(t * 12) * 2, -40, -16 + Math.sin(t * 12) * 2, 'rgba(210,246,255,0.6)', 2.4);
   },
 
   lavamon(ctx, o) {
@@ -304,6 +345,14 @@ const M_DRAW = {
     poly(ctx, [[-4, -14], [-2, -9], [0, -14]], '#ffe27a'); poly(ctx, [[3, -14], [5, -9], [7, -14]], '#ffe27a');
     // glowing cracks
     line(ctx, -18, -14, -10, -19, '#ffe27a', 2.6); line(ctx, 12, -12, 19, -18, '#ffe27a', 2.6);
+    // back rock spikes + rising embers
+    poly(ctx, [[-14, -46], [-20, -58], [-6, -46]], '#7b3a2c', OUT, 2.2);
+    poly(ctx, [[14, -44], [22, -54], [22, -40]], '#7b3a2c', OUT, 2.2);
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.8 + i * 0.33) % 1;
+      circle(ctx, -12 + i * 12 + Math.sin(t * 4 + i) * 4, -54 - k * 24, 2.6 * (1 - k * 0.6), `rgba(255,200,90,${0.8 * (1 - k)})`);
+    }
+    glow(ctx, 0, -20, 26, '#ffb347', 0.28);
   },
 
   dragonling(ctx, o) {
@@ -337,6 +386,12 @@ const M_DRAW = {
     else { ctx.beginPath(); ctx.arc(-9, -38, 3.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke(); }
     // back spikes
     for (let i = 0; i < 3; i++) poly(ctx, [[8 + i * 5, -44 + i * 4], [15 + i * 5, -54 + i * 4], [16 + i * 5, -42 + i * 4]], '#ffe36e', OUT, 2);
+    // ember sparks + sparkle
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.9 + i * 0.33) % 1;
+      circle(ctx, 30 + Math.sin(t * 5 + i) * 6, -40 - k * 22, 2.4 * (1 - k * 0.5), `rgba(255,200,90,${0.8 * (1 - k)})`);
+    }
+    star(ctx, -14, -56 + Math.sin(t * 4) * 2, 3.6, 1.5, 'rgba(255,246,190,0.9)');
   },
 
   sea(ctx, o) {
@@ -364,6 +419,10 @@ const M_DRAW = {
     // bubbles
     circle(ctx, -36, -42 - Math.sin(t * 3) * 4, 4, 'rgba(220,252,255,0.5)', '#bdf4ff', 1.8);
     circle(ctx, -44, -56 + Math.sin(t * 3 + 1) * 3, 2.6, 'rgba(220,252,255,0.5)', '#bdf4ff', 1.4);
+    // fin glint + scale highlight
+    line(ctx, 8, -40, 18, -44, 'rgba(255,255,255,0.5)', 2.4);
+    star(ctx, -4, -40 + Math.sin(t * 3) * 1.5, 3.8, 1.6, 'rgba(255,240,170,0.85)');
+    ellipse(ctx, -18, -29, 3.4, 2, 'rgba(255,150,180,0.35)');
   },
 
   jelly(ctx, o) {
@@ -389,6 +448,10 @@ const M_DRAW = {
     ctx.restore();
     star(ctx, 22, -48 + Math.sin(t * 5) * 4, 5.5, 2.4, '#fff0b0', OUT, 1.6);
     star(ctx, -25, -40 + Math.cos(t * 5) * 4, 3.6, 1.6, '#fff0b0');
+    // inner glow core + tentacle tips
+    glow(ctx, 0, -34, 26, '#fff0b0', 0.28 + 0.08 * Math.sin(t * 4));
+    circle(ctx, 0, -34, 4.5, 'rgba(255,246,190,0.85)');
+    for (let i = 0; i < 3; i++) circle(ctx, -8 + i * 8 + Math.sin(t * 6 + i) * 2, -2, 2.2, 'rgba(255,230,250,0.7)');
   },
 
   ghost(ctx, o) {
@@ -409,6 +472,13 @@ const M_DRAW = {
     ellipse(ctx, 0, -26, 5, 2.6, '#ffffff', null);
     ellipse(ctx, -16, -30, 4, 2.6, 'rgba(255,120,140,0.35)'); ellipse(ctx, 16, -30, 4, 2.6, 'rgba(255,120,140,0.35)');
     star(ctx, -26, -52 + Math.sin(t * 4) * 3, 4, 1.8, '#fff6c8');
+    // wispy aura + floating orbs + shine
+    glow(ctx, 0, -40, 30, '#cfe9ff', 0.25);
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.6 + i * (TAU / 3);
+      circle(ctx, Math.cos(a) * 30, -34 + Math.sin(a) * 12, 2.6, 'rgba(220,240,255,0.75)');
+    }
+    line(ctx, 8, -48, 14, -52, 'rgba(255,255,255,0.6)', 2.2);
   },
 
   armor(ctx, o) {
@@ -441,6 +511,11 @@ const M_DRAW = {
     ellipse(ctx, -6, -66, 3.6, 3, glowCol); ellipse(ctx, 6, -66, 3.6, 3, glowCol);
     // crest
     poly(ctx, [[0, -82], [-7, -92], [0, -88], [7, -92]], '#ffd166', OUT, 2.2);
+    // shoulder pauldrons + ghost light
+    circle(ctx, -23, -52, 8, '#9a86e8', OUT, 2.6); circle(ctx, 23, -52, 8, '#9a86e8', OUT, 2.6);
+    circle(ctx, -23, -52, 3.4, '#ffd166'); circle(ctx, 23, -52, 3.4, '#ffd166');
+    glow(ctx, 0, -66, 18, glowCol, 0.35);
+    star(ctx, -23, -28, 4, 1.8, 'rgba(255,240,180,0.9)');
   },
 
   scarab(ctx, o) {
@@ -467,6 +542,11 @@ const M_DRAW = {
     cuteEyes(ctx, -21, -11, -23, 3.8, o.state === 'hurt' ? 'hurt' : 'open');
     ctx.beginPath(); ctx.arc(-16, -16, 3.4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
     if (o.state === 'attack') { ellipse(ctx, 14, -26, 13, 20, 'rgba(255,246,220,0.55)', OUT, 2.4, 0.4); }
+    // golden sun glint + gem
+    glow(ctx, 11, -28, 20, '#ffe27a', 0.3 + 0.08 * Math.sin(t * 6));
+    star(ctx, 11, -27, 4.6, 2, 'rgba(255,250,210,0.9)');
+    circle(ctx, 2, -33, 2.4, '#b9f8ff', OUT, 1.4);
+    line(ctx, -6, -18, 0, -15, 'rgba(255,255,255,0.4)', 2);
   },
 
   guard(ctx, o) {
@@ -495,7 +575,18 @@ const M_DRAW = {
     fillRR(ctx, -8, -44, 16, 4.5, 2, '#b98a45', OUT, 2);
     // arm bands
     fillRR(ctx, -35, -42, 16, 5, 2, '#3b9b86', OUT, 1.8); fillRR(ctx, 19, -42, 16, 5, 2, '#3b9b86', OUT, 1.8);
+    // emerald headdress gems + golden aura
+    circle(ctx, -22, -70, 3.4, '#7dffd6', OUT, 1.6); circle(ctx, 22, -70, 3.4, '#7dffd6', OUT, 1.6);
+    glow(ctx, 0, -44, 46, '#ffe27a', 0.16 + 0.05 * Math.sin(t * 3));
+    star(ctx, 0, -20, 4.6, 2, 'rgba(255,240,170,0.85)');
+    line(ctx, -28, -34, -24, -30, 'rgba(255,255,255,0.4)', 2.2);
   }
+};
+
+const MONSTER_AURA = {
+  slime: '#6ee06e', spider: '#b28cff', mushroom: '#ff8a80', scorpion: '#ffb45e', snake: '#b7e65a',
+  golem: '#9ad7ff', yeti: '#cfeeff', icebat: '#7ad7ff', lavamon: '#ff8a4a', dragonling: '#ffb45e',
+  sea: '#4de0d0', jelly: '#ff9ad8', ghost: '#cfe4ff', armor: '#b9a6ff', scarab: '#ffd970', guard: '#ffe27a'
 };
 
 export function drawMonster(ctx, type, x, y, opts = {}) {
@@ -504,6 +595,7 @@ export function drawMonster(ctx, type, x, y, opts = {}) {
   const facing = opts.facing === -1 ? -1 : 1;
   ctx.save();
   ctx.translate(x, y);
+  glow(ctx, 0, -24, 44, MONSTER_AURA[type] || '#ffe27a', 0.16 + 0.05 * Math.sin((opts.t || 0) * 3 + x * 0.01));
   if (opts.flash > 0) glow(ctx, 0, -26, 42, '#ffffff', Math.min(0.85, opts.flash * 1.3));
   if (opts.elite) glow(ctx, 0, -24, 46, '#ffd166', 0.24);
   ctx.scale(facing * (opts.scale || 1), opts.scale || 1);

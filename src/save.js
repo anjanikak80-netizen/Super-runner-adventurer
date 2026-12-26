@@ -1,8 +1,9 @@
-import { SAVE_KEY, CHARACTERS, ALL_COLLECTIBLE_IDS, ACHIEVEMENTS, RELICS, LEVELS, WORLDS } from './data.js';
+import { SAVE_KEY, CHARACTERS, ALL_COLLECTIBLE_IDS, ACHIEVEMENTS, RELICS, LEVELS, WORLDS, DEFAULT_OUTFIT } from './data.js';
 
 export const DEFAULT_PROFILE = {
   version: 2,
   playerName: 'Petualang',
+  account: null,         // { id, name, school } dari Supabase (pendaftaran nama + asal sekolah)
   xp: 0,
   coins: 0,
   gems: 0,
@@ -11,6 +12,7 @@ export const DEFAULT_PROFILE = {
   selectedP2: 'luna',
   ownedWeapons: [],
   equippedWeapon: null,
+  outfit: { ...DEFAULT_OUTFIT },
   tutorialSeen: false,
   worldsUnlocked: 1,
   levels: {},           // levelId -> { cleared, bestScore, bestTime, bestMedal, clears }

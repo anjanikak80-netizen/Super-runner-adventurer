@@ -40,6 +40,7 @@ export function generateLevel(levelDef, opts = {}) {
     meta: levelDef,
     world,
     worldIndex,
+    levelIndex: levelDef.levelIndex || 0,
     theme,
     arcade,
     isBoss,

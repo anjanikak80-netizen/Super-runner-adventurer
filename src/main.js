@@ -2,7 +2,7 @@
 // SUPER RUNNER ADVENTURE: THE LOST TREASURE - main app bootstrap
 // ============================================================
 import {
-  VIEW_W, VIEW_H, GROUND_Y, WORLDS, LEVELS, ARCADE_CONFIG, getCharacter, getArcadeTitle, getItemInfo, WEAPONS, getWeapon
+  VIEW_W, VIEW_H, GROUND_Y, WORLDS, LEVELS, ARCADE_CONFIG, getCharacter, getArcadeTitle, getItemInfo, WEAPONS, getWeapon, DEFAULT_OUTFIT
 } from './data.js';
 import {
   loadProfile, saveProfile, resetProfile, xpLevel, isLevelUnlocked, isCharacterUnlocked,
@@ -12,16 +12,17 @@ import { SoundManager } from './audio.js';
 import { Input } from './input.js';
 import { TouchControls } from './touch.js';
 import { submitArcadeScore } from './cloud.js';
-import { getCurrentUser, onAuthChange, signInWithGoogle, signOut, consumeAuthRedirectError } from './auth.js';
+import { registerPlayer, joinTeamArena, fetchArenaByCode, fetchArenaById, createTeamArena, closeTeamArena, submitArenaScore } from './auth.js';
 import { UI, firstAdventureLevel, suggestedWorld } from './ui.js';
 import { esc, fmtNum, getNextLevelAfter } from './ui-helpers.js';
 import { GameRun } from './run.js';
 import { drawBackground, drawWeather, drawForeground } from './scenery.js';
-import { drawCharacter } from './characters.js';
+import { drawCharacter, setCharacterOutfit } from './characters.js';
 import { drawItem, drawChest, drawPortal, rr, glow } from './artcore.js';
 
 // ---------- boot data ----------
 const profile = ensureCollectionIds(loadProfile());
+setCharacterOutfit(profile.outfit);
 const audio = new SoundManager(profile.settings);
 const input = new Input();
 input.attach();
@@ -29,7 +30,8 @@ input.attach();
 const app = {
   profile, audio, input,
   screen: 'splash', paused: false,
-  user: null, authNotice: '',
+  account: null, authNotice: '', pendingArenaCode: '',
+  arena: { current: null, members: [], scores: [], notice: '', busy: false },
   playMode: 'solo', charMode: 'solo', charSlot: 0,
   chars: {
     p1: isCharacterUnlocked(profile, profile.selectedP1) ? profile.selectedP1 : 'max',
@@ -71,6 +73,14 @@ function click(name = 'click') { try { audio.unlock(); audio.sfx(name); } catch 
 function todayLabel() {
   try { return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }); }
   catch { return ''; }
+}
+function cleanArenaUrl() {
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('arena')) return;
+    url.searchParams.delete('arena');
+    window.history.replaceState({}, document.title, url.pathname + (url.search || ''));
+  } catch { /* ignore */ }
 }
 
 // ---------- attract scene behind menus ----------
@@ -229,7 +239,22 @@ function onArcadeRunEnd(res) {
   syncInput();
 }
 
+async function onArenaRunEnd(res) {
+  const cur = app.arena.current;
+  app.run = null; app.paused = false; app.setup = null;
+  ui.hideHud();
+  click(res && res.completed ? 'unlock' : 'defeat_jingle');
+  let saved = false;
+  if (cur && cur.arena && app.account) saved = await submitArenaScore(cur.arena.id, app.account, res);
+  app.arena.notice = saved
+    ? `Skor ${fmtNum((res && res.score) || 0)} tersimpan di Arena Tim!`
+    : 'Skor belum bisa dikirim ke arena. Periksa internet lalu coba lagi.';
+  try { ui.show('arena'); } catch { actions.enterMenu(); }
+  syncInput();
+}
+
 function onRunEnd(res) {
+  if (res && res.type === 'arcade' && app.setup && app.setup.kind === 'arena') { onArenaRunEnd(res); return; }
   if (res && res.type === 'arcade') { onArcadeRunEnd(res); return; }
   app.lastResult = res;
   if (res.type === 'complete') {
@@ -287,6 +312,17 @@ Object.assign(actions, {
     audio.unlock();
     audio.setMusic('adventure');
     app.attractTheme = 'jungle';
+    const invite = app.pendingArenaCode;
+    if (invite && app.account) {
+      app.pendingArenaCode = '';
+      actions.openTeamArena({ code: invite });
+      return;
+    }
+    if (invite) {
+      ui.show('register', { returnTo: 'arena', arenaCode: invite });
+      syncInput();
+      return;
+    }
     ui.show('menu');
     syncInput();
   },
@@ -454,8 +490,13 @@ Object.assign(actions, {
   },
 
   resetProgress() {
+    const keepAccount = app.profile.account ? { ...app.profile.account } : null;
     app.profile = resetProfile();
     ensureCollectionIds(app.profile);
+    app.profile.account = keepAccount;
+    app.account = keepAccount ? { ...keepAccount } : null;
+    app.arena = { current: null, members: [], scores: [], notice: '', busy: false };
+    app.pendingArenaCode = '';
     app.audio.updateSettings(app.profile.settings);
     app.chars = { p1: 'max', p2: 'luna' };
     app.playMode = 'solo'; app.charMode = 'solo'; app.charSlot = 0;
@@ -516,24 +557,211 @@ Object.assign(actions, {
     syncInput();
   },
 
-  async googleLogin() {
+  openOutfit() {
     click('click');
-    app.authNotice = '';
-    try { sessionStorage.setItem('sra_auth_return', ui.current === 'chat' ? 'chat' : 'menu'); } catch { /* ignore */ }
-    const res = await signInWithGoogle();
-    if (res && !res.ok) {
-      app.authNotice = res.message;
-      try { if (ui.current === 'menu' || ui.current === 'chat') ui.show(ui.current); } catch { /* ignore */ }
-    }
+    app.returnTo = 'menu';
+    app.attractTheme = 'temple';
+    ui.show('outfit');
+    syncInput();
   },
 
-  async googleLogout() {
+  setOutfit(part, id) {
+    if (!['clothes', 'hair', 'shoes', 'accessory'].includes(part)) return;
+    const pr = app.profile;
+    if (!pr.outfit) pr.outfit = { ...DEFAULT_OUTFIT };
+    pr.outfit[part] = id;
+    setCharacterOutfit(pr.outfit);
+    save();
+    click('select');
+    ui.show('outfit');
+    syncInput();
+  },
+
+  resetOutfit() {
+    app.profile.outfit = { ...DEFAULT_OUTFIT };
+    setCharacterOutfit(app.profile.outfit);
+    save();
     click('back');
-    try { await signOut(); } catch (e) { console.warn(e); }
-    app.user = null;
+    ui.show('outfit');
+    syncInput();
+  },
+
+  previewOutfit(charId) {
+    app.outfitPreview = charId;
+    click('click');
+    ui.show('outfit');
+    syncInput();
+  },
+
+  openTeamArena(params = {}) {
+    click('click');
+    app.run = null; app.paused = false; app.setup = null;
+    ui.hideHud();
+    if (!params.keep) app.arena.current = null;
+    if (!params.silent) app.arena.notice = '';
+    app.attractTheme = 'jungle';
+    ui.show('arena', params);
+    syncInput();
+  },
+
+  startArenaCoop() {
+    click('click');
+    actions.openCharSelect('team');
+  },
+
+  leaveArenaView() {
+    click('back');
+    app.arena.current = null;
+    app.arena.notice = '';
+    ui.show('arena');
+    syncInput();
+  },
+
+  openRegister(returnTo = 'menu', arenaCode = '') {
+    click('click');
     app.authNotice = '';
+    ui.show('register', { returnTo, arenaCode });
+    syncInput();
+  },
+
+  async submitRegister(name, school) {
+    app.authNotice = '';
+    const res = await registerPlayer(name, school);
+    if (!res.ok) {
+      app.authNotice = res.message || 'Pendaftaran gagal. Coba lagi.';
+      click('back');
+      return { ok: false, message: app.authNotice };
+    }
+    app.account = { ...res.player };
+    app.profile.account = { ...res.player };
+    app.profile.playerName = res.player.name;
+    save();
+    click('unlock');
+    const params = ui.params || {};
+    const code = params.arenaCode || '';
+    if (code) { await actions.joinArenaByCode(code); return { ok: true }; }
+    if (params.returnTo === 'chat') ui.show('chat');
+    else if (params.returnTo === 'arena') ui.show('arena');
+    else actions.enterMenu();
+    syncInput();
+    return { ok: true };
+  },
+
+  logoutAccount() {
+    click('back');
+    app.account = null;
+    app.profile.account = null;
+    app.authNotice = '';
+    app.arena.current = null;
+    save();
     try { ui.show(ui.current === 'chat' ? 'chat' : 'menu'); } catch { /* ignore */ }
     syncInput();
+  },
+
+  async joinArenaByCode(code) {
+    if (!app.account) { actions.openRegister('arena', code || ''); return { ok: false }; }
+    click('click');
+    app.arena.busy = true;
+    const found = await fetchArenaByCode(code);
+    app.arena.busy = false;
+    if (!found) {
+      app.arena.notice = `Arena dengan kode ${String(code || '').toUpperCase()} tidak ditemukan atau sudah ditutup.`;
+      app.arena.current = null;
+      app.pendingArenaCode = '';
+      cleanArenaUrl();
+      ui.show('arena');
+      syncInput();
+      return { ok: false };
+    }
+    return actions.enterArena(found);
+  },
+
+  async enterArena(found) {
+    if (!found || !found.arena) {
+      app.arena.notice = 'Arena tidak ditemukan.';
+      app.arena.current = null;
+      ui.show('arena');
+      syncInput();
+      return { ok: false };
+    }
+    app.arena.busy = true;
+    let members = found.members || [];
+    const mine = app.account && members.some((m) => m.playerId === app.account.id);
+    if (!mine) {
+      const joined = await joinTeamArena({ ...found.arena, members }, app.account);
+      if (!joined.ok) {
+        app.arena.busy = false;
+        app.arena.notice = joined.message || 'Gagal bergabung ke arena.';
+        app.arena.current = null;
+        app.pendingArenaCode = '';
+        cleanArenaUrl();
+        ui.show('arena');
+        syncInput();
+        return { ok: false };
+      }
+    }
+    app.arena.busy = false;
+    app.arena.current = { arena: found.arena, members };
+    app.arena.notice = '';
+    app.pendingArenaCode = '';
+    cleanArenaUrl();
+    click('unlock');
+    ui.show('arena');
+    syncInput();
+    return { ok: true };
+  },
+
+  async joinArena(arenaId) {
+    if (!app.account) { actions.openRegister('arena'); return { ok: false }; }
+    click('click');
+    app.arena.busy = true;
+    const found = await fetchArenaById(arenaId);
+    app.arena.busy = false;
+    if (!found) {
+      app.arena.notice = 'Arena tidak ditemukan atau sudah ditutup.';
+      ui.show('arena');
+      syncInput();
+      return { ok: false };
+    }
+    return actions.enterArena(found);
+  },
+
+  async createTeamArena(title) {
+    if (!app.account) { actions.openRegister('arena'); return { ok: false }; }
+    click('power');
+    app.arena.busy = true;
+    const res = await createTeamArena(app.account, title);
+    app.arena.busy = false;
+    if (!res.ok) {
+      app.arena.notice = res.message || 'Gagal membuat arena.';
+      ui.show('arena');
+      syncInput();
+      return res;
+    }
+    return actions.enterArena({ arena: res.arena, members: res.arena.members || [] });
+  },
+
+  async closeCurrentArena() {
+    const cur = app.arena.current;
+    if (!cur || !app.account || cur.arena.captainId !== app.account.id) return;
+    click('back');
+    await closeTeamArena(cur.arena.id);
+    app.arena.current = null;
+    app.arena.notice = 'Arena ditutup. Teman tidak bisa bergabung lagi ke arena ini.';
+    ui.show('arena');
+    syncInput();
+  },
+
+  startArenaChallenge() {
+    const cur = app.arena.current;
+    if (!cur || !app.account) { click('back'); return; }
+    if (cur.arena.status !== 'open') { click('back'); return; }
+    click('power');
+    startRun({
+      kind: 'arena', mode: 'arcade', levelDef: null,
+      characters: [app.chars.p1], names: [app.account.name],
+      seed: cur.arena.challengeSeed || ARCADE_CONFIG.seed
+    });
   },
 
   buyWeapon(id) {
@@ -647,10 +875,16 @@ Object.assign(actions, {
 
   cancelArcadeSession(toSetup = true) {
     click('back');
+    const fromArena = !!(app.setup && app.setup.kind === 'arena');
     const players = app.arcade.players && app.arcade.players.length ? app.arcade.players : null;
     app.run = null; app.paused = false; app.setup = null;
     ui.hideHud();
     audio.setMusic('adventure');
+    if (fromArena) {
+      ui.show('arena');
+      syncInput();
+      return;
+    }
     if (toSetup && players) {
       const draft = { count: players.length, players: players.map((p) => ({ ...p })) };
       app.arcadeDraft = draft;
@@ -678,7 +912,7 @@ window.addEventListener('keydown', (e) => {
     if (app.screen === 'tutorial') { e.preventDefault(); actions.closeTutorial(); return; }
     if (app.screen === 'briefing' && app.currentLevelDef) { e.preventDefault(); actions.openWorldMap(app.currentLevelDef.worldIndex); return; }
     if (app.screen === 'arcadeSetup') { e.preventDefault(); actions.enterMenu(); return; }
-    if (['collection', 'achievements', 'scoreboard'].includes(app.screen)) { e.preventDefault(); actions.closeSub(); return; }
+    if (['collection', 'achievements', 'scoreboard', 'outfit'].includes(app.screen)) { e.preventDefault(); actions.closeSub(); return; }
     if (app.screen === 'arcadeReady') { e.preventDefault(); actions.cancelArcadeSession(true); return; }
     return;
   }
@@ -734,26 +968,16 @@ function loop(now) {
 // expose a small debug handle for automated checks
 window.__SRA__ = { app, ui, actions, audio, input, touch, xpLevel, fmtNum, getItemInfo };
 
-const authRedirectError = consumeAuthRedirectError();
-if (authRedirectError) app.authNotice = authRedirectError;
-
-getCurrentUser().then((u) => {
-  app.user = u;
+// Pulihkan akun pemain & kode undangan arena dari URL.
+(function restoreSession() {
+  const acc = app.profile.account;
+  if (acc && acc.id && acc.name && acc.school) app.account = { id: acc.id, name: acc.name, school: acc.school };
   try {
-    if (u) app.authNotice = '';
-    let dest = ui.current || 'splash';
-    if (u) {
-      const ret = sessionStorage.getItem('sra_auth_return');
-      if (ret === 'chat' || ret === 'menu') { sessionStorage.removeItem('sra_auth_return'); dest = ret; }
-    }
-    ui.show(dest);
+    const qa = new URLSearchParams(window.location.search).get('arena');
+    const code = String(qa || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    if (code.length >= 4) app.pendingArenaCode = code;
   } catch { /* ignore */ }
-}).catch(() => {});
-onAuthChange((u) => {
-  app.user = u;
-  if (u) app.authNotice = '';
-  try { if (ui.current === 'menu' || ui.current === 'chat') ui.show(ui.current); } catch { /* ignore */ }
-});
+})();
 
 ui.show('splash');
 requestAnimationFrame(loop);
