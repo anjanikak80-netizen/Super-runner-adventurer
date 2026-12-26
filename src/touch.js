@@ -154,6 +154,7 @@ export class TouchControls {
     const L = LAYOUTS[mode];
     let html = `<button type="button" class="tc-pause" aria-label="Jeda" title="Jeda">${SVG.pause}</button>`;
     if (mode === 'coop') {
+      const remoteSlots = (this.app.remote && this.app.remote.remoteSlots) || new Set();
       const zone = (side, list) => {
         const [ml, mr, jp, ac] = list;
         return `<div class="tc-zone tc-${side} tc-coop">
@@ -164,7 +165,8 @@ export class TouchControls {
           </div>
         </div>`;
       };
-      html += zone('left', L.left) + zone('right', L.right);
+      html += zone('left', L.left);
+      if (!remoteSlots.has(1)) html += zone('right', L.right);
     } else {
       html += `<div class="tc-zone tc-left">${L.left.map(btnHtml).join('')}</div>`;
       html += `<div class="tc-zone tc-right">${L.right.map(btnHtml).join('')}</div>`;

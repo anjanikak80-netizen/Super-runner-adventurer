@@ -13,6 +13,7 @@ import {
 } from './ui-helpers.js';
 import { installMenuScreens } from './ui-menu.js';
 import { installGameScreens } from './ui-game.js';
+import { makeRoomCode, openRoom, closeRoom, send, onMessage } from './remote.js';
 
 const WORLD_EMOJI = ['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'];
 const WORLD_COORDS = [
@@ -24,7 +25,8 @@ const WORLD_COORDS = [
 const FIT_SCREENS = new Set([
   'splash', 'menu', 'characters', 'worldmap', 'tutorial', 'settings', 'shop', 'outfit',
   'collection', 'achievements', 'scoreboard', 'register', 'arena', 'chat',
-  'briefing', 'pause', 'result', 'gameover', 'arcadeSetup', 'arcadeReady', 'arcadeResult', 'arcadeFinal'
+  'briefing', 'pause', 'result', 'gameover', 'arcadeSetup', 'arcadeReady', 'arcadeResult', 'arcadeFinal',
+  'remote', 'remoteController'
 ]);
 
 export function firstAdventureLevel(profile) {
@@ -354,6 +356,7 @@ export class UI {
         <div class="menu-list">
           ${btn('mPlay', '🚀', 'PLAY', 'Mulai petualangan solo', 'primary')}
           ${btn('mTeam', '🤝', 'TEAM ADVENTURE', 'Buat arena tim & ajak teman bergabung', 'team')}
+          ${btn('mRemote', '📱', 'TIM JARAK JAUH', 'Main di perangkat terpisah, masing-masing lihat tombol sendiri', 'team')}
           ${btn('mArcade', '🏆', 'ARCADE CHALLENGE', 'Kompetisi bergantian 2–6 pemain', 'arcade')}
           ${btn('mChars', '🧙', 'CHARACTER', 'Lihat dan pilih karakter favoritmu')}
           ${btn('mMap', '🗺️', 'WORLD MAP', '7 dunia • 21 level • 7 bos')}
@@ -409,6 +412,7 @@ export class UI {
 
     this.bind('#mPlay', () => this.app.actions.openCharSelect('solo'));
     this.bind('#mTeam', () => this.app.actions.openTeamArena());
+    this.bind('#mRemote', () => this.app.actions.openRemote());
     this.bind('#mArcade', () => this.app.actions.openArcadeSetup());
     this.bind('#mChars', () => this.app.actions.openCharSelect('browse'));
     this.bind('#mMap', () => this.app.actions.openWorldMap(suggestedWorld(pr)));
@@ -422,6 +426,125 @@ export class UI {
     this.bind('#mOutfit', () => this.app.actions.openOutfit());
     this.bind('#mAccount', () => { if (app.account) app.actions.logoutAccount(); else app.actions.openRegister(invite ? 'arena' : 'menu', invite || ''); });
     this.bind('#mContinue', () => this.app.actions.startLevel(next.worldIndex, next.levelIndex));
+  }
+
+  // ------------------------------------------------------------
+  // Remote team: host or controller
+  // ------------------------------------------------------------
+  render_remote() {
+    const app = this.app;
+    this.root.innerHTML = `<div class="screen sub remote-screen">
+      <div class="sub-head"><button class="btn btn-ghost btn-sm" id="rBack">← Menu</button><div class="sub-title">Tim Jarak Jauh</div><div class="sub-sub">Main di perangkat terpisah. Setiap pemain melihat tombolnya sendiri.</div></div>
+      <div class="remote-grid">
+        <div class="remote-card">
+          <div class="remote-ico">🖥️</div>
+          <div class="remote-title">Buat Room (Host)</div>
+          <div class="remote-sub">Perangkat ini menjalankan game. Pemain lain bergabung dengan kode.</div>
+          <button class="btn btn-primary" id="rHost">Buat Room</button>
+        </div>
+        <div class="remote-card">
+          <div class="remote-ico">📱</div>
+          <div class="remote-title">Gabung Room (Kontroler)</div>
+          <div class="remote-sub">Perangkat ini hanya menampilkan tombol Anda.</div>
+          <input id="rCode" class="input" placeholder="Kode Room (6 huruf)" maxlength="6" />
+          <button class="btn btn-blue" id="rJoin">Gabung</button>
+        </div>
+      </div>
+      <div id="rStatus" class="remote-status"></div>
+    </div>`;
+    this.bind('#rBack', () => { this.cleanupRemote(); app.actions.enterMenu(); });
+    this.bind('#rHost', () => this.startHost());
+    this.bind('#rJoin', () => this.joinAsController());
+  }
+
+  cleanupRemote() {
+    const app = this.app;
+    if (app.remote.channel) { closeRoom(app.remote.channel); app.remote.channel = null; }
+    app.remote.role = null; app.remote.roomCode = null; app.remote.connected = false; app.remote.remoteSlots = new Set();
+  }
+
+  async startHost() {
+    const app = this.app;
+    this.cleanupRemote();
+    const code = makeRoomCode();
+    app.remote.role = 'host';
+    app.remote.roomCode = code;
+    app.remote.remoteSlots = new Set();
+    const ch = openRoom(code);
+    app.remote.channel = ch;
+    const status = this.root.querySelector('#rStatus');
+    if (status) status.textContent = `Kode Room: ${code}. Menunggu pemain bergabung...`;
+    // subscribe for join messages
+    onMessage(ch, (payload) => {
+      if (!payload) return;
+      if (payload.type === 'join') {
+        // assign slot 1 (P2) to joiner
+        app.remote.connected = true;
+        app.remote.remoteSlots.add(1);
+        send(ch, { type: 'assign', slot: 1 });
+        if (status) status.textContent = `Pemain bergabung sebagai P2. Membuka pilih karakter...`;
+        setTimeout(() => { try { app.actions.openCharSelect('team'); } catch { /* ignore */ } }, 400);
+      } else if (payload.type === 'input') {
+        // apply remote input to host input
+        const code2 = payload.code;
+        const pid = `remote-${payload.slot}`;
+        if (payload.state === 'down') app.input.pressVirtual(code2, pid);
+        else app.input.releaseVirtual(code2, pid);
+      }
+    });
+    // after connect, go to char select team
+    setTimeout(() => {
+      if (app.remote.connected) return;
+      // allow host to proceed anyway after 2s? keep waiting; user can navigate manually
+    }, 100);
+  }
+
+  async joinAsController() {
+    const app = this.app;
+    const input = this.root.querySelector('#rCode');
+    const code = String(input && input.value || '').trim().toUpperCase();
+    if (code.length < 4) { alert('Masukkan kode room.'); return; }
+    this.cleanupRemote();
+    app.remote.role = 'controller';
+    app.remote.roomCode = code;
+    const ch = openRoom(code);
+    app.remote.channel = ch;
+    onMessage(ch, (payload) => {
+      if (!payload) return;
+      if (payload.type === 'assign') {
+        app.remote.slot = payload.slot;
+        this.app.ui.show('remoteController');
+      }
+    });
+    // announce join
+    setTimeout(() => send(ch, { type: 'join', name: app.profile.playerName || 'Pemain' }), 300);
+    const status = this.root.querySelector('#rStatus');
+    if (status) status.textContent = `Menghubungkan ke room ${code}...`;
+  }
+
+  render_remoteController() {
+    const app = this.app;
+    const slot = app.remote.slot != null ? app.remote.slot : 1;
+    const L = (slot === 0)
+      ? [['KeyA','left','Kiri'],['KeyD','right','Kanan'],['KeyW','jump','Lompat'],['KeyS','action','Aksi']]
+      : [['ArrowLeft','left','Kiri'],['ArrowRight','right','Kanan'],['ArrowUp','jump','Lompat'],['ArrowDown','action','Aksi']];
+    // build buttons
+    const btns = L.map(([code, role, label]) => `<button class="tc-btn ${role==='move'?'tc-dir':role==='jump'?'tc-jump':'tc-act'}" data-code="${code}" data-role="${role}">${label}</button>`).join('');
+    this.root.innerHTML = `<div class="screen remote-controller">
+      <div class="rc-title">Kontroler P${slot+1}</div>
+      <div class="rc-sub">Tekan tombol untuk menggerakkan karakter Anda.</div>
+      <div class="rc-pad">${btns}</div>
+    </div>`;
+    // bind press/release
+    this.root.querySelectorAll('.tc-btn').forEach((b) => {
+      const code = b.dataset.code;
+      const down = (e) => { e.preventDefault(); b.classList.add('is-down'); send(app.remote.channel, { type: 'input', slot, code, state: 'down' }); };
+      const up = (e) => { e.preventDefault(); b.classList.remove('is-down'); send(app.remote.channel, { type: 'input', slot, code, state: 'up' }); };
+      b.addEventListener('pointerdown', down);
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('mouseleave', up);
+    });
   }
 }
 

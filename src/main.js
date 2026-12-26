@@ -13,6 +13,7 @@ import { Input } from './input.js';
 import { TouchControls } from './touch.js';
 import { submitArcadeScore } from './cloud.js';
 import { registerPlayer, joinTeamArena, fetchArenaByCode, fetchArenaById, createTeamArena, closeTeamArena, submitArenaScore } from './auth.js';
+import { makeRoomCode, openRoom, closeRoom, send, onMessage } from './remote.js';
 import { UI, firstAdventureLevel, suggestedWorld } from './ui.js';
 import { esc, fmtNum, getNextLevelAfter } from './ui-helpers.js';
 import { GameRun } from './run.js';
@@ -41,6 +42,7 @@ const app = {
   run: null, setup: null, lastResult: null,
   arcade: { players: [], index: 0, results: [], sessionId: 0, finalized: false },
   arcadeDraft: null,
+  remote: { role: null, roomCode: null, channel: null, slot: null, connected: false, remoteSlots: new Set() },
   settingsReturn: 'menu', returnTo: 'menu', tutorialReturn: 'menu',
   attractTheme: 'jungle',
   actions: {}
@@ -590,6 +592,14 @@ Object.assign(actions, {
     app.outfitPreview = charId;
     click('click');
     ui.show('outfit');
+    syncInput();
+  },
+
+  openRemote() {
+    click('click');
+    app.run = null; app.paused = false; app.setup = null;
+    ui.hideHud();
+    ui.show('remote');
     syncInput();
   },
 
