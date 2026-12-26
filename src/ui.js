@@ -246,7 +246,8 @@ export class UI {
       setTxt(`p${i}-cdtext`, p.abilityReady ? `${p.abilityName} Siap!` : `${p.abilityName} ${p.abilityCd.toFixed(1)}s`);
       const pwHtml = p.powers.map((pw) => {
         const pct = pw.t >= 0 ? Math.round(clamp01(pw.t / pw.max) * 100) : 100;
-        return `<span class="power-pill ${pw.t < 0 ? 'reveal' : ''}" title="${esc(pw.label)}"><canvas data-icon="${esc(pw.icon)}" width="36" height="36"></canvas>${esc(pw.label)}${pw.t >= 0 ? `<span class="pbar"><i style="width:${pct}%"></i></span>` : ''}</span>`;
+        const timeTxt = pw.t >= 0 ? ` ${pw.t.toFixed(1)}s` : '';
+        return `<span class="power-pill ${pw.t < 0 ? 'reveal' : ''}" title="${esc(pw.label)}"><canvas data-icon="${esc(pw.icon)}" width="36" height="36"></canvas>${esc(pw.label)}${timeTxt}${pw.t >= 0 ? `<span class="pbar"><i style="width:${pct}%"></i></span>` : ''}</span>`;
       }).join('');
       if (setHtml(`p${i}-powers`, pwHtml)) {
         const el = document.getElementById(`p${i}-powers`);

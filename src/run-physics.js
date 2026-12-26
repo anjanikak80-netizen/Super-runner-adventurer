@@ -536,13 +536,13 @@ export function installPhysics(GameRun) {
         for (const m of targets) {
           if (!m || m.dead) continue;
           if (Math.abs(m.x - s.x) < (m.w || 40) * 0.6 + s.r && Math.abs(m.y - 20 - s.y) < (m.h || 40) * 0.6 + s.r) {
-            m.hp -= s.damage || 1;
-            m.flash = 0.25;
+            if (m === this.boss) {
+              this.damageBoss(m, s.damage || 1, 'shot', s.owner);
+            } else {
+              this.damageMonster(m, s.damage || 1, 'shot', s.owner);
+            }
             this.spawnParticles(s.x, s.y, { count: 8, colors: ['#ffb347', '#fff6dc'], speed: 160, life: 0.3, size: 4, gravity: 100 });
             s.gone = true;
-            if (m.hp <= 0) {
-              if (m === this.boss) this.bossHp = 0; else { m.dead = true; m.deadTimer = 0.6; this.playSfx('monster_die'); }
-            }
             break;
           }
         }

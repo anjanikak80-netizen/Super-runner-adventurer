@@ -274,15 +274,14 @@ export function installMechanics(GameRun) {
         if (!m || m.dead) continue;
         if (m.x < this.camX - 60 || m.x > this.camX + VIEW_W + 60) continue;
         const dmg = 2 + (p.hammerTimer > 0 ? 1 : 0);
-        m.hp -= dmg;
-        m.flash = 0.35;
+        if (m === this.boss) {
+          this.damageBoss(m, dmg, 'lightning', p);
+        } else {
+          this.damageMonster(m, dmg, 'lightning', p);
+        }
         this.spawnParticles(m.x, m.y - 20, { count: 12, colors: ['#ffe27a', '#fffbe0', '#ff9b4a'], speed: 260, life: 0.5, size: 5, gravity: 120, type: 'star' });
         this.floatText(m.x, m.y - 40, `-${dmg}`, '#ffe27a', 16);
         hit++;
-        if (m.hp <= 0) {
-          if (m === this.boss) { this.bossHp = 0; }
-          else { m.dead = true; m.deadTimer = 0.6; this.playSfx('monster_die'); }
-        }
       }
       // lightning visual particles along screen
       for (let i = 0; i < 6; i++) {
@@ -297,12 +296,8 @@ export function installMechanics(GameRun) {
     fireShot(p) {
       const dir = p.facing || 1;
       const dmg = 1 + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
-      this.pProj.push({ x: p.x + dir * 30, y: p.y - 50, vx: dir * 620, vy: -60, r: 9, kind: 'fireball', damage: dmg, life: 2.2, rot: 0, owner: p });
-      // reuse pProj? It's star projectiles; check if they damage monsters. Need separate projectile list. Let's use eProj? No. Add to a new array this.playerShots.
       this.playerShots = this.playerShots || [];
       this.playerShots.push({ x: p.x + dir * 30, y: p.y - 50, vx: dir * 620, vy: -40, r: 10, kind: 'fireball', damage: dmg, life: 2.0, rot: 0, owner: p });
-      // remove the pProj duplicate push above by not... too late; keep pProj for visual? pProj renders stars. Remove first push.
-      this.pProj.pop();
       this.spawnParticles(p.x + dir * 20, p.y - 50, { count: 6, colors: ['#ffb347', '#fff6dc'], speed: 180, life: 0.35, size: 4, gravity: 20, type: 'star' });
       this.playSfx('hit');
     },
@@ -317,12 +312,12 @@ export function installMechanics(GameRun) {
       for (const m of targets) {
         if (!m || m.dead) continue;
         if (Math.abs(m.x - cx) < 62 && Math.abs(m.y - cy) < 70) {
-          m.hp -= dmg;
-          m.flash = 0.3;
           m.vx = dir * 220;
           hit++;
-          if (m.hp <= 0) {
-            if (m === this.boss) this.bossHp = 0; else { m.dead = true; m.deadTimer = 0.6; this.playSfx('monster_die'); }
+          if (m === this.boss) {
+            this.damageBoss(m, dmg, 'axe', p);
+          } else {
+            this.damageMonster(m, dmg, 'axe', p);
           }
         }
       }

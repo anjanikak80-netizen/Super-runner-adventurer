@@ -87,6 +87,7 @@ export class GameRun {
     }
     this.traps = [];
     this.pProj = [];
+    this.playerShots = [];
     this.eProj = [];
     this.flyCoins = [];
     this.particles = [];
@@ -330,6 +331,10 @@ export class GameRun {
         if (p.speedTimer > 0) powers.push({ icon: 'boots', t: p.speedTimer, max: 8, label: 'Sepatu Cepat' });
         if (p.jumpTimer > 0) powers.push({ icon: 'jump', t: p.jumpTimer, max: 10, label: 'Lompat Super' });
         if (p.hammerTimer > 0) powers.push({ icon: 'hammer', t: p.hammerTimer, max: 10, label: 'Palu Sihir' });
+        if (p.growTimer > 0) powers.push({ icon: 'jump', t: p.growTimer, max: 12, label: 'Tumbuh Besar' });
+        if (p.invulnTimer > 0) powers.push({ icon: 'shield', t: p.invulnTimer, max: 8, label: 'Anti Serangan' });
+        if (p.shootTimer > 0) powers.push({ icon: 'compass', t: p.shootTimer, max: 15, label: 'Senjata Tembak' });
+        if (p.axeTimer > 0) powers.push({ icon: 'hammer', t: p.axeTimer, max: 15, label: 'Kapak Besar' });
         if (p.revealActive) powers.push({ icon: p.mapActive ? 'map' : 'compass', t: -1, max: 1, label: 'Petunjuk Harta' });
         return {
           slot: p.slot, charId: p.charId, charName: p.char.name, name: p.name,
