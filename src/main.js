@@ -2,7 +2,7 @@
 // SUPER RUNNER ADVENTURE: THE LOST TREASURE - main app bootstrap
 // ============================================================
 import {
-  VIEW_W, VIEW_H, GROUND_Y, WORLDS, LEVELS, ARCADE_CONFIG, getCharacter, getArcadeTitle, getItemInfo
+  VIEW_W, VIEW_H, GROUND_Y, WORLDS, LEVELS, ARCADE_CONFIG, getCharacter, getArcadeTitle, getItemInfo, WEAPONS, getWeapon
 } from './data.js';
 import {
   loadProfile, saveProfile, resetProfile, xpLevel, isLevelUnlocked, isCharacterUnlocked,
@@ -495,6 +495,41 @@ Object.assign(actions, {
     app.returnTo = 'menu';
     app.attractTheme = 'temple';
     ui.show('collection');
+    syncInput();
+  },
+
+  openShop() {
+    click('click');
+    app.returnTo = 'menu';
+    app.attractTheme = 'temple';
+    ui.show('shop');
+    syncInput();
+  },
+
+  buyWeapon(id) {
+    const pr = app.profile;
+    const weapon = getWeapon(id);
+    if (!weapon) return;
+    if (pr.coins < weapon.cost) { click('back'); return; }
+    if (!pr.ownedWeapons) pr.ownedWeapons = [];
+    if (pr.ownedWeapons.includes(id)) { click('back'); return; }
+    pr.coins -= weapon.cost;
+    pr.ownedWeapons.push(id);
+    if (!pr.equippedWeapon) pr.equippedWeapon = id;
+    save();
+    click('unlock');
+    ui.show('shop');
+    syncInput();
+  },
+
+  equipWeapon(id) {
+    const pr = app.profile;
+    if (id === null) { pr.equippedWeapon = null; save(); click('click'); ui.show('shop'); syncInput(); return; }
+    if (!pr.ownedWeapons || !pr.ownedWeapons.includes(id)) { click('back'); return; }
+    pr.equippedWeapon = id;
+    save();
+    click('select');
+    ui.show('shop');
     syncInput();
   },
 

@@ -327,6 +327,7 @@ export class UI {
           ${btn('mSettings', '⚙️', 'SETTINGS', 'Musik, suara, dan kontrol')}
         </div>
         <div class="menu-foot">
+          <button class="btn btn-ghost btn-sm" id="mShop">⚔️ Toko Senjata</button>
           <button class="btn btn-ghost btn-sm" id="mScores">🏅 Papan Skor</button>
           <button class="btn btn-ghost btn-sm" id="mAch">🎖️ Pencapaian</button>
           <button class="btn btn-ghost btn-sm" id="mTut">❓ Tutorial</button>
@@ -376,6 +377,7 @@ export class UI {
     this.bind('#mScores', () => this.app.actions.openScoreboard('menu'));
     this.bind('#mAch', () => this.app.actions.openAchievements('menu'));
     this.bind('#mTut', () => this.app.actions.openTutorial('menu'));
+    this.bind('#mShop', () => this.app.actions.openShop());
     this.bind('#mContinue', () => this.app.actions.startLevel(next.worldIndex, next.levelIndex));
   }
 }

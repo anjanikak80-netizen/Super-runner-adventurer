@@ -167,7 +167,7 @@ h1, h2, h3, h4 { font-family: var(--display); margin: 0; letter-spacing: 0.4px; 
   background: linear-gradient(180deg, rgba(20, 13, 46, 0.86), rgba(12, 8, 32, 0.82));
   border: 1.5px solid rgba(255, 255, 255, 0.15); border-radius: 16px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
 }
-.mt-puzzle { font: 800 11px var(--body); color: #ffe6a8; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px dashed rgba(255, 255, 255, 0.16); line-height: 1.35; }
+.mt-puzzle { font: 800 13px var(--body); color: #ffe6a8; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px dashed rgba(255, 255, 255, 0.16); line-height: 1.35; }
 .mt-puzzle b { color: #7df3ff; }
 .mt-row { margin-top: 4px; }
 .mt-row:first-child { margin-top: 0; }

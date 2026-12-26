@@ -117,7 +117,7 @@ export function installInteractions(GameRun) {
       if (p.charId === 'max' && p.abilityActive > 0) {
         const hb = { x: p.x - 34, y: p.y - 58, w: 68, h: 58 };
         const mult = this.mastered ? 1 : 0;
-        const dmg = 2 + mult + (p.hammerTimer > 0 ? 1 : 0);
+        const dmg = 2 + mult + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
         for (const m of this.monsters) {
           if (m.dead || p.dashHits.has(m.uid)) continue;
           if (overlap(hb, mBox(m))) {

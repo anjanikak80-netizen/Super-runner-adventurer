@@ -9,6 +9,8 @@ export const DEFAULT_PROFILE = {
   starCores: 0,
   selectedP1: 'max',
   selectedP2: 'luna',
+  ownedWeapons: [],
+  equippedWeapon: null,
   tutorialSeen: false,
   worldsUnlocked: 1,
   levels: {},           // levelId -> { cleared, bestScore, bestTime, bestMedal, clears }

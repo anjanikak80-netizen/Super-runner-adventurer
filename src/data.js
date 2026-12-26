@@ -422,6 +422,16 @@ export const ANIMALS = [
   { id: 'phoenix', name: 'Burung Emas',   world: 6, color: '#ffcb47' }
 ];
 
+export const WEAPONS = [
+  { id: 'sword_wood', name: 'Pedang Kayu', nameId: 'Pedang Kayu', desc: 'Pedang latihan. +1 damage pada kemampuan khusus.', cost: 120, icon: 'hammer', bonus: 1, maxHp: 0 },
+  { id: 'sword_iron', name: 'Pedang Besi', nameId: 'Pedang Besi', desc: 'Pedang andal. +2 damage pada kemampuan khusus.', cost: 300, icon: 'hammer', bonus: 2, maxHp: 0 },
+  { id: 'bow_mini', name: 'Busur Mini', nameId: 'Busur Mini', desc: 'Serangan jarak jauh tambahan saat kemampuan. +1 damage.', cost: 450, icon: 'compass', bonus: 1, maxHp: 0, ranged: true },
+  { id: 'shield_big', name: 'Perisai Besar', nameId: 'Perisai Besar', desc: '+1 hati maksimal dan +1 damage kemampuan.', cost: 600, icon: 'shield', bonus: 1, maxHp: 1 },
+  { id: 'star_staff', name: 'Tongkat Bintang', nameId: 'Tongkat Bintang', desc: 'Tongkat sihir. +3 damage pada kemampuan khusus.', cost: 900, icon: 'relic', bonus: 3, maxHp: 0 }
+];
+
+export function getWeapon(id) { return WEAPONS.find((w) => w.id === id) || null; }
+
 export const ACHIEVEMENTS = [
   { id: 'first_step', name: 'Langkah Pertama', desc: 'Selesaikan level pertamamu.', stat: 'levelsCleared', target: 1, icon: 'boots', reward: { xp: 100, coins: 50 } },
   { id: 'chest_opener', name: 'Pembuka Peti', desc: 'Buka 10 peti harta karun.', stat: 'chests', target: 10, icon: 'mystery', reward: { xp: 150, coins: 100 } },

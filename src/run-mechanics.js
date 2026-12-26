@@ -1,8 +1,9 @@
 // ============================================================
 // GameRun mechanics - abilities, power-ups, puzzles, loot, damage
 // ============================================================
-import { VIEW_H, GROUND_Y, getItemInfo } from './data.js';
+import { VIEW_H, GROUND_Y, getItemInfo, WEAPONS } from './data.js';
 import { PLAYER_H, SLIDE_H, overlap, pBox, mBox, bossBox, clampNum } from './run-core.js';
+import { saveProfile } from './save.js';
 
 const SPLASH = ['#c8fbff', '#ffffff', '#ffe27a'];
 
@@ -60,7 +61,7 @@ export function installMechanics(GameRun) {
         case 'zippy': {
           this.traps.push({
             x: p.x + p.facing * 44, y: p.y - 26, vx: p.facing * 430, vy: -260, w: 34, h: 30,
-            landed: false, armTimer: 0.28, life: 7, radius: mastered ? 114 : 90, damage: 2 + (mastered ? 1 : 0) + (p.hammerTimer > 0 ? 1 : 0),
+            landed: false, armTimer: 0.28, life: 7, radius: mastered ? 114 : 90, damage: 2 + (mastered ? 1 : 0) + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0),
             owner: p, seed: this.rnd() * 6, exploded: false, airTime: 0
           });
           this.playSfx('trap');
@@ -72,7 +73,7 @@ export function installMechanics(GameRun) {
             const a = -Math.PI / 2 + (i / count) * Math.PI * 2;
             this.pProj.push({
               x: p.x, y: p.y - 36, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360, life: 0.9, radius: 18,
-              damage: 2 + (mastered ? 1 : 0) + (p.hammerTimer > 0 ? 1 : 0), type: 'star', owner: p, hits: new Set(), rot: a
+              damage: 2 + (mastered ? 1 : 0) + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0), type: 'star', owner: p, hits: new Set(), rot: a
             });
           }
           this.playSfx('star');
@@ -88,7 +89,7 @@ export function installMechanics(GameRun) {
     doSmash(p) {
       const mastered = this.mastered;
       const radius = mastered ? 170 : 140;
-      const dmg = 3 + (mastered ? 1 : 0) + (p.hammerTimer > 0 ? 1 : 0);
+      const dmg = 3 + (mastered ? 1 : 0) + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
       this.addShake(11, 0.32);
       this.playSfx('smash');
       const ringCols = ['#ffd166', '#ff8a3d', '#fff6dc', this.world.palette.accent || '#7df3ff'];
@@ -383,6 +384,19 @@ export function installMechanics(GameRun) {
         this.applyPowerup(p, bonus);
         this.toast(`Peti rahasia! Bonus: ${getItemInfo(bonus).nameId} + 1 permata.`, '#ffe27a', 2.2);
       }
+      // kadang-kadang peti menyimpan senjata (acak)
+      if (this.rnd() < 0.35) {
+        const wlist = (this.profile && this.profile.ownedWeapons) ? this.profile.ownedWeapons : null;
+        if (wlist) {
+          const candidates = WEAPONS.filter((w) => !wlist.includes(w.id));
+          if (candidates.length) {
+            const w = candidates[Math.floor(this.rnd() * candidates.length)];
+            wlist.push(w.id);
+            this.toast(`Senjata ditemukan: ${w.nameId}! Lihat Toko Senjata untuk memakainya.`, '#ffe27a', 2.6);
+            try { saveProfile(this.profile); } catch (e) {}
+          }
+        }
+      }
       this.updateMissions();
     },
 
@@ -402,7 +416,18 @@ export function installMechanics(GameRun) {
       this.playSfx('chest');
       this.playSfx('unlock');
       this.spawnParticles(chest.x, chest.y - 70, { count: 46, colors: ['#ffe27a', '#fffbe0', '#ff8bd0', '#7df3ff', '#a8ff9b'], speed: 420, life: 1.2, size: 7, gravity: 160, type: 'star' });
-      this.announce('HARTA KARUN BESAR!', '+25 Koin • +3 Permata • Portal keluar aktif!', '#ffe27a', 2.6);
+      // bos chest menjamin satu senjata
+      if (this.profile && this.profile.ownedWeapons) {
+        const wlist = this.profile.ownedWeapons;
+        const candidates = WEAPONS.filter((w) => !wlist.includes(w.id));
+        if (candidates.length) {
+          const w = candidates[Math.floor(this.rnd() * candidates.length)];
+          wlist.push(w.id);
+          this.toast(`Senjata legendaris ditemukan: ${w.nameId}!`, '#ffe27a', 2.6);
+          try { saveProfile(this.profile); } catch (e) {}
+        }
+      }
+      this.announce('HARTA KARUN BESAR!', '+25 Koin • +3 Permata • Senjata baru • Portal keluar aktif!', '#ffe27a', 2.6);
       this.toast('Portal keluar telah terbuka! Sentuh portal untuk menyelesaikan dunia.', '#8ef0a1', 2.6);
       this.updateMissions();
     },

@@ -4,7 +4,7 @@
 // ============================================================
 import {
   CHARACTERS, WORLDS, LEVELS, ITEMS, RELICS, ACHIEVEMENTS, ARCADE_TITLES, TUTORIAL_STEPS,
-  getCharacter, getUnlockedCharacters, DIFFICULTY_LABEL
+  getCharacter, getUnlockedCharacters, DIFFICULTY_LABEL, WEAPONS, getWeapon
 } from './data.js';
 import {
   xpLevel, isLevelUnlocked, isWorldCleared, worldProgress, abilityMastered, getAchProgress
@@ -367,6 +367,56 @@ export function installMenuScreens(UI) {
         }
       });
       this.bind('#setBack', () => app.actions.closeSettings());
+    },
+
+    // ------------------------------------------------------------
+    // Weapon shop
+    // ------------------------------------------------------------
+    render_shop() {
+      const app = this.app, pr = app.profile;
+      const owned = pr.ownedWeapons || [];
+      const equipped = pr.equippedWeapon;
+      const cards = WEAPONS.map((w) => {
+        const isOwned = owned.includes(w.id);
+        const isEquipped = equipped === w.id;
+        return `<div class="collect-card ${isOwned ? 'owned' : ''} ${isEquipped ? 'relic' : ''}">
+          <canvas data-icon="${w.icon}" width="104" height="104"></canvas>
+          <div class="collect-info">
+            <div class="collect-tag">${isOwned ? (isEquipped ? 'Dipakai' : 'Dimiliki') : 'Senjata'}</div>
+            <div class="collect-name">${esc(w.nameId)} ${isOwned ? '<span class="cnt">✓</span>' : `<span class="cnt">${fmtNum(w.cost)} koin</span>`}</div>
+            <div class="collect-desc">${esc(w.desc)}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            ${isOwned
+              ? `<button class="btn btn-sm ${isEquipped ? 'btn-primary' : 'btn-secondary'}" data-equip="${w.id}">${isEquipped ? 'Dipakai' : 'Pakai'}</button>`
+              : `<button class="btn btn-sm btn-primary" data-buy="${w.id}" ${pr.coins < w.cost ? 'disabled' : ''}>Beli</button>`}
+          </div>
+        </div>`;
+      }).join('');
+
+      this.root.innerHTML = `<div class="screen modal-screen"><div class="modal wide pop">
+        <div class="modal-head">
+          <div><div class="modal-title">⚔️ TOKO SENJATA</div><div class="modal-sub">Beli senjata dengan koin. Senjata juga bisa ditemukan di peti. Pakai satu senjata untuk memperkuat kemampuanmu.</div></div>
+          <div class="brief-best">
+            <span class="chip gold">${iconTag('coin', 16)} ${fmtNum(pr.coins)} koin</span>
+            <span class="chip purple">Dimiliki ${owned.length}/${WEAPONS.length}</span>
+            ${equipped ? `<span class="chip cyan">Dipakai: ${esc(getWeapon(equipped).nameId)}</span>` : '<span class="chip">Belum ada senjata dipakai</span>'}
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="collect-grid">${cards}</div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-secondary" id="shopBack">← Kembali</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost" id="shopUnequip">Lepas Senjata</button>
+        </div>
+      </div></div>`;
+
+      this.bind('[data-buy]', (el) => app.actions.buyWeapon(el.dataset.buy));
+      this.bind('[data-equip]', (el) => app.actions.equipWeapon(el.dataset.equip));
+      this.bind('#shopBack', () => app.actions.closeSub());
+      this.bind('#shopUnequip', () => app.actions.equipWeapon(null));
     },
 
     // ------------------------------------------------------------

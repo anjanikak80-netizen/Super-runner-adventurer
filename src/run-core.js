@@ -4,7 +4,7 @@
 // ============================================================
 import {
   VIEW_W, VIEW_H, GROUND_Y, MONSTERS, CHARACTERS, getCharacter, REWARD_TIERS, getArcadeTitle,
-  ARCADE_CONFIG, getItemInfo, ANIMALS
+  ARCADE_CONFIG, getItemInfo, ANIMALS, WEAPONS
 } from './data.js';
 import { generateLevel, makeArcadeLevelDef } from './levels.js';
 import { seededRand } from './artcore.js';
@@ -128,11 +128,14 @@ export class GameRun {
   createPlayer(slot, charId, name) {
     const ch = getCharacter(charId);
     const startX = this.level.start.x + (this.coop ? slot * 58 : 0);
+    const w = (this.profile && this.profile.equippedWeapon) ? WEAPONS.find((x) => x.id === this.profile.equippedWeapon) : null;
+    const wBonus = w ? (w.bonus || 0) : 0;
+    const wHp = w ? (w.maxHp || 0) : 0;
     return {
       slot, charId: ch.id, char: ch, name: name || (this.coop ? `P${slot + 1}` : ch.name),
       x: startX, y: GROUND_Y, vx: 0, vy: 0, prevY: GROUND_Y, facing: 1, onGround: false, onGroundPrev: false,
       coyote: 0, jumpBuffer: 0, jumpCut: false, jumpHeld: false, swimCd: 0,
-      hp: 3, maxHp: 3, lives: 3, invuln: 0, hurtTimer: 0, state: 'idle', animT: slot * 0.7,
+      hp: 3 + wHp, maxHp: 3 + wHp, lives: 3, invuln: 0, hurtTimer: 0, state: 'idle', animT: slot * 0.7,
       abilityCd: 0, abilityCdMax: ch.ability.cooldown, abilityAnim: 0, abilityActive: 0, abilityDir: 1,
       slideTimer: 0, slideDir: 1, dashHits: new Set(), smashDelay: -1, smashDone: false,
       shieldTimer: 0, shieldCharges: 0, shieldAura: 0, auraTimer: 0, auraBossCd: 0,
@@ -141,7 +144,7 @@ export class GameRun {
       checkpointIndex: -1, safeX: startX, safeY: GROUND_Y, standingOn: null, touchingHazard: null,
       bindings: bindingsFor(this.mode, slot), switchOverlap: new Set(), trailT: 0, pickupFlash: 0,
       stats: { coins: 0, gems: 0, kills: 0, damageTaken: 0, falls: 0, revives: 0, keys: 0, rescued: 0, chestCoins: 0 },
-      magicCoins: 0
+      magicCoins: 0, weaponBonus: wBonus
     };
   }
 

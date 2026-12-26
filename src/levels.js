@@ -114,7 +114,7 @@ export function generateLevel(levelDef, opts = {}) {
   }
 
   // ---------- ADVENTURE & ARCADE LAYOUT ----------
-  const targetLen = arcade ? 4540 : (levelDef.length || 4800);
+  const targetLen = arcade ? Math.round(4540 * 1.18) : Math.round((levelDef.length || 4800) * 1.18);
   let midCount = arcade ? 2 : (targetLen >= 4850 ? 3 : 2);
   const startW = arcade ? 740 : 780;
   const puzzleW = arcade ? 1000 : 1040;
