@@ -18,9 +18,14 @@ const WORLD_EMOJI = ['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'
 const WORLD_COORDS = [
   [8.5, 63], [22, 36], [35.5, 58], [49, 31], [62.5, 57], [76, 33], [90.5, 58]
 ];
-// Layar ini dirender seukuran layar nyata (bukan ikut panggung 1280x720)
-// supaya teks dan tombol tetap besar serta utuh di HP dan tablet.
-const FIT_SCREENS = new Set(['menu', 'register', 'arena', 'chat']);
+// Semua layar selain gameplay (menu, pilih karakter, peta dunia, jeda, hasil, arcade, dll.)
+// dirender seukuran layar nyata (bukan ikut panggung 1280x720) supaya teks dan tombol
+// tetap besar serta utuh di HP dan tablet. Hanya layar 'game' yang memakai panggung.
+const FIT_SCREENS = new Set([
+  'splash', 'menu', 'characters', 'worldmap', 'tutorial', 'settings', 'shop', 'outfit',
+  'collection', 'achievements', 'scoreboard', 'register', 'arena', 'chat',
+  'briefing', 'pause', 'result', 'gameover', 'arcadeSetup', 'arcadeReady', 'arcadeResult', 'arcadeFinal'
+]);
 
 export function firstAdventureLevel(profile) {
   for (const l of LEVELS) {
