@@ -452,7 +452,13 @@ Object.assign(actions, {
     }
     if (next) {
       app.playMode = s.coop ? 'team' : 'solo';
-      actions.startLevel(next.worldIndex, next.levelIndex);
+      app.run = null; app.paused = false; app.setup = null;
+      ui.hideHud();
+      app.worldIdx = next.worldIndex; app.levelIdx = next.levelIndex; app.currentLevelDef = next;
+      app.attractTheme = next.world ? next.world.theme : (WORLDS[next.worldIndex] ? WORLDS[next.worldIndex].theme : app.attractTheme);
+      // Langsung masuk ke gameplay level berikutnya (tanpa briefing tambahan)
+      // agar tidak macet di akhir level sebelumnya.
+      actions.confirmLevel();
       return;
     }
     actions.openWorldMap(s.worldIndex);
@@ -957,6 +963,20 @@ window.addEventListener('keydown', (e) => {
   if (code === 'KeyR' && !e.repeat && app.screen === 'game' && app.run && !app.paused) {
     e.preventDefault(); actions.restartCurrentLevel(); return;
   }
+  if (code === 'KeyQ' && !e.repeat && app.screen === 'game' && app.run && !app.paused) {
+    e.preventDefault(); app.touch.openWeaponPicker(); return;
+  }
+  if (code.startsWith('Digit') && !e.repeat && app.screen === 'game' && app.run && !app.paused) {
+    const n = Number(code.slice(5));
+    const ids = { 1: 'pistol', 2: 'bomb', 3: 'axe', 4: 'arrow', 5: 'spear', 0: null };
+    if (Object.prototype.hasOwnProperty.call(ids, n)) {
+      e.preventDefault();
+      const w = ids[n];
+      for (const p of app.run.players) { p.currentWeapon = w; p.weaponCd = 0; }
+      app.run.toast(w ? `Senjata: ${w}` : 'Tanpa senjata', '#ffe27a');
+      return;
+    }
+  }
   if (e.repeat) return;
   if ((code === 'Enter' || code === 'Space') && app.screen === 'splash') {
     e.preventDefault(); actions.enterMenu(); return;
@@ -1025,6 +1045,7 @@ function loop(now) {
       }
     }
     if (app.run === run) run.render(ctx);
+    else if (run && run.ended) renderAttract(clock);
   } else {
     renderAttract(clock);
   }

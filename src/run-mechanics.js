@@ -302,6 +302,59 @@ export function installMechanics(GameRun) {
       this.playSfx('hit');
     },
 
+    fireArrow(p) {
+      const dir = p.facing || 1;
+      const dmg = 2 + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
+      this.playerShots = this.playerShots || [];
+      this.playerShots.push({ x: p.x + dir * 28, y: p.y - 46, vx: dir * 820, vy: -70, gravity: 260, r: 9, kind: 'arrow', damage: dmg, life: 1.8, rot: 0, owner: p });
+      this.spawnParticles(p.x + dir * 18, p.y - 46, { count: 5, colors: ['#ffe27a', '#fff6dc'], speed: 140, life: 0.3, size: 4, gravity: 20, type: 'star' });
+      this.playSfx('hit');
+    },
+
+    throwSpear(p) {
+      const dir = p.facing || 1;
+      const dmg = 3 + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
+      this.playerShots = this.playerShots || [];
+      this.playerShots.push({ x: p.x + dir * 34, y: p.y - 48, vx: dir * 700, vy: -120, gravity: 420, r: 11, kind: 'spear', damage: dmg, life: 2.2, rot: 0, owner: p });
+      this.spawnParticles(p.x + dir * 24, p.y - 48, { count: 7, colors: ['#c7d0e8', '#ffffff', '#ffd166'], speed: 170, life: 0.35, size: 4, gravity: 30, type: 'star' });
+      this.playSfx('hit');
+    },
+
+    throwBomb(p) {
+      const dir = p.facing || 1;
+      const dmg = 3 + (p.hammerTimer > 0 ? 1 : 0) + (p.weaponBonus || 0);
+      this.playerShots = this.playerShots || [];
+      this.playerShots.push({ x: p.x + dir * 26, y: p.y - 54, vx: dir * 430, vy: -330, gravity: 900, r: 12, kind: 'bomb', damage: dmg, life: 3.0, rot: 0, owner: p, fuse: 1.4 });
+      this.spawnParticles(p.x + dir * 16, p.y - 54, { count: 6, colors: ['#ffd166', '#ff8a3d', '#ffffff'], speed: 150, life: 0.35, size: 4, gravity: 60, type: 'star' });
+      this.playSfx('trap');
+    },
+
+    explodeBomb(s) {
+      if (s.gone) return;
+      s.gone = true;
+      const radius = 118;
+      const dmg = s.damage || 3;
+      const cols = ['#ffd166', '#ff8a3d', '#ffffff', '#ff5e3a'];
+      this.addShake(8, 0.28);
+      this.playSfx('smash');
+      this.spawnParticles(s.x, s.y, { count: 26, colors: cols, speed: 360, life: 0.55, size: 7, gravity: 140, type: 'star' });
+      this.spawnParticles(s.x, s.y, { count: 14, colors: cols, speed: 230, life: 0.45, size: 6, gravity: 90 });
+      const targets = [...this.monsters, ...(this.boss ? [this.boss] : []), ...(this.bossMinions || [])];
+      for (const m of targets) {
+        if (!m || m.dead) continue;
+        const dx = m.x - s.x;
+        const dy = (m.y - (m.h || 60) * 0.5) - s.y;
+        if (Math.hypot(dx, dy) < radius + (m.w || 40) * 0.4) {
+          if (m === this.boss) this.damageBoss(m, dmg, 'bomb', s.owner);
+          else this.damageMonster(m, dmg, 'bomb', s.owner);
+        }
+      }
+      for (const b of this.boulders) {
+        if (!b.broken && Math.hypot(b.x - s.x, b.y - s.y) < radius + 20) this.breakBoulder(b, s.owner);
+      }
+      this.updateMissions();
+    },
+
     swingAxe(p) {
       const dir = p.facing || 1;
       const dmg = 2 + (p.weaponBonus || 0);

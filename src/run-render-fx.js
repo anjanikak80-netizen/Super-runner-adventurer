@@ -58,10 +58,27 @@ export function installRenderFx(GameRun) {
       }
       // ---------- player shots ----------
       for (const s of (this.playerShots || [])) {
-        glow(ctx, s.x, s.y, 22, '#ffb347', 0.45);
+        const kind = s.kind || 'fireball';
+        const col = kind === 'bomb' ? ['#ff5e3a', '#7a2a14', '#ffd166']
+          : kind === 'arrow' ? ['#ffe27a', '#b8860b', '#fff6dc']
+          : kind === 'spear' ? ['#cfd8e6', '#5a6a7a', '#ffffff']
+          : ['#ff5e3a', '#7a2a14', '#ffb347'];
+        glow(ctx, s.x, s.y, 22, col[2], 0.45);
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot || 0);
-        circle(ctx, 0, 0, s.r || 10, '#ff5e3a', '#7a2a14', 2.4);
-        circle(ctx, -2, -2, (s.r || 10) * 0.5, '#ffb347');
+        if (kind === 'arrow') {
+          // arrow shape
+          ctx.beginPath(); ctx.moveTo(-s.r, 0); ctx.lineTo(s.r, 0); ctx.strokeStyle = col[0]; ctx.lineWidth = 3; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(s.r * 0.4, -s.r * 0.6); ctx.lineTo(s.r, 0); ctx.lineTo(s.r * 0.4, s.r * 0.6); ctx.strokeStyle = col[0]; ctx.lineWidth = 2.5; ctx.stroke();
+        } else if (kind === 'spear') {
+          ctx.beginPath(); ctx.moveTo(-s.r * 1.2, 0); ctx.lineTo(s.r * 1.2, 0); ctx.strokeStyle = col[0]; ctx.lineWidth = 4; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(s.r * 0.6, -s.r * 0.7); ctx.lineTo(s.r * 1.4, 0); ctx.lineTo(s.r * 0.6, s.r * 0.7); ctx.fillStyle = col[0]; ctx.fill();
+        } else if (kind === 'bomb') {
+          circle(ctx, 0, 0, s.r || 10, col[0], col[1], 2.4);
+          circle(ctx, -2, -2, (s.r || 10) * 0.4, col[2]);
+        } else {
+          circle(ctx, 0, 0, s.r || 10, col[0], col[1], 2.4);
+          circle(ctx, -2, -2, (s.r || 10) * 0.5, col[2]);
+        }
         ctx.restore();
       }
       // ---------- star projectiles ----------

@@ -168,3 +168,55 @@ html, body { touch-action: manipulation; overscroll-behavior: none; }
 @media (orientation: portrait) and (max-width: 640px) {
   .tc-pause { top: max(58px, calc(env(safe-area-inset-top) + 52px)); }
 }
+
+/* ---------- weapon selector button on touch layer ---------- */
+.tc-right-stack {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.tc-weapon {
+  border-color: rgba(255, 210, 120, 0.7);
+  background:
+    radial-gradient(circle at 36% 24%, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #f59e0b, #b45309);
+  color: #fff7e6; font-size: 10px;
+}
+.tc-weapon.is-down {
+  box-shadow: 0 1px 0 rgba(8, 5, 24, 0.6), 0 0 26px rgba(255, 200, 80, 0.7), inset 0 0 16px rgba(255, 255, 255, 0.3);
+}
+.tc-coop-weapon { width: var(--tc-csz) !important; height: var(--tc-csz) !important; font-size: 9px; }
+
+/* ---------- weapon picker overlay ---------- */
+.weapon-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--body);
+}
+.wo-backdrop {
+  position: absolute; inset: 0; background: rgba(8, 5, 24, 0.78); backdrop-filter: blur(4px);
+}
+.wo-panel {
+  position: relative; z-index: 1;
+  width: min(92vw, 460px); max-height: 86vh; overflow: auto;
+  padding: 18px 16px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(40, 28, 90, 0.98), rgba(20, 12, 52, 0.98));
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  color: #fff7e6;
+}
+.wo-title { font: 900 20px var(--body); margin-bottom: 4px; }
+.wo-sub { font: 700 12px var(--body); color: #d9f4ff; margin-bottom: 12px; line-height: 1.4; }
+.wo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.wo-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 8px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(72, 54, 152, 0.85), rgba(30, 20, 74, 0.85));
+  color: #fff7e6; cursor: pointer; touch-action: manipulation;
+}
+.wo-btn:active { transform: scale(0.96); }
+.wo-emoji { font-size: 28px; line-height: 1; }
+.wo-name { font: 900 13px var(--body); }
+.wo-desc { font: 700 10.5px var(--body); color: #c9d4f0; text-align: center; line-height: 1.3; }
+.wo-close {
+  margin-top: 12px; width: 100%; height: 40px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(180deg, #ffe27a, #ffb238); color: #3a1f05; font: 900 13px var(--body); cursor: pointer;
+}

@@ -153,12 +153,14 @@ export class TouchControls {
     this.mode = mode;
     const L = LAYOUTS[mode];
     let html = `<button type="button" class="tc-pause" aria-label="Jeda" title="Jeda">${SVG.pause}</button>`;
+    const weaponBtn = (zone) => `<button type="button" class="tc-btn tc-weapon" data-role="weapon" data-zone="${zone}" aria-label="Pilih senjata">⚔️<span class="tc-lbl">Senjata</span></button>`;
     if (mode === 'coop') {
       const remoteSlots = (this.app.remote && this.app.remote.remoteSlots) || new Set();
       const zone = (side, list) => {
         const [ml, mr, jp, ac] = list;
         return `<div class="tc-zone tc-${side} tc-coop">
           <span class="tc-badge">${side === 'left' ? 'P1' : 'P2'}</span>
+          ${weaponBtn(side)}
           <div class="tc-coop-pad">
             <div class="tc-row">${btnHtml(jp)}${btnHtml(ac)}</div>
             <div class="tc-row">${btnHtml(ml)}${btnHtml(mr)}</div>
@@ -168,14 +170,69 @@ export class TouchControls {
       html += zone('left', L.left);
       if (!remoteSlots.has(1)) html += zone('right', L.right);
     } else {
+      const [actBtn, jumpBtn] = L.right.map(btnHtml);
       html += `<div class="tc-zone tc-left">${L.left.map(btnHtml).join('')}</div>`;
-      html += `<div class="tc-zone tc-right">${L.right.map(btnHtml).join('')}</div>`;
+      html += `<div class="tc-zone tc-right">${actBtn}<div class="tc-right-stack">${weaponBtn('right')}${jumpBtn}</div></div>`;
     }
     this.layer.innerHTML = html;
   }
 
+  // ---------- weapon picker ----------
+  openWeaponPicker() {
+    if (this._weaponOverlay) return;
+    const app = this.app;
+    const weapons = [
+      { id: null, name: 'Tanpa Senjata', emoji: '🚫', desc: 'Gunakan kemampuan khusus & meluncur.' },
+      { id: 'pistol', name: 'Pistol', emoji: '🔫', desc: 'Tembakkan peluru ke depan.' },
+      { id: 'bomb', name: 'Bom', emoji: '💣', desc: 'Lempar bom yang meledak.' },
+      { id: 'axe', name: 'Kapak', emoji: '🪓', desc: 'Serangan jarak dekat kuat.' },
+      { id: 'arrow', name: 'Panah', emoji: '🏹', desc: 'Panah cepat dan akurat.' },
+      { id: 'spear', name: 'Tombak', emoji: '🔱', desc: 'Tombak berat, damage besar.' }
+    ];
+    const overlay = document.createElement('div');
+    overlay.className = 'weapon-overlay';
+    overlay.innerHTML = `
+      <div class="wo-backdrop"></div>
+      <div class="wo-panel">
+        <div class="wo-title">⚔️ Pilih Senjata</div>
+        <div class="wo-sub">Tekan Aksi (⚡) untuk menggunakan senjata yang dipilih.</div>
+        <div class="wo-grid">
+          ${weapons.map((w) => `<button type="button" class="wo-btn" data-weapon="${w.id === null ? '' : w.id}">
+            <span class="wo-emoji">${w.emoji}</span>
+            <span class="wo-name">${w.name}</span>
+            <span class="wo-desc">${w.desc}</span>
+          </button>`).join('')}
+        </div>
+        <button type="button" class="wo-close">Tutup</button>
+      </div>`;
+    const close = () => { overlay.remove(); this._weaponOverlay = null; };
+    overlay.querySelector('.wo-backdrop').addEventListener('click', close);
+    overlay.querySelector('.wo-close').addEventListener('click', close);
+    overlay.querySelectorAll('.wo-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const w = btn.dataset.weapon || null;
+        if (app.run) {
+          for (const p of app.run.players) { p.currentWeapon = w; p.weaponCd = 0; }
+          const info = weapons.find((x) => (x.id || '') === (w || ''));
+          app.run.toast(`Senjata: ${info ? info.name : 'Tanpa'}`, '#ffe27a');
+        }
+        close();
+      });
+    });
+    document.body.appendChild(overlay);
+    this._weaponOverlay = overlay;
+  }
+
   // ---------- pointer handling (multi-touch safe) ----------
   onDown(e) {
+    const wbtn = e.target && e.target.closest ? e.target.closest('.tc-weapon') : null;
+    if (wbtn && this.layer.contains(wbtn)) {
+      e.preventDefault();
+      try { wbtn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      this.openWeaponPicker();
+      return;
+    }
     const btn = e.target && e.target.closest ? e.target.closest('.tc-btn[data-code]') : null;
     if (!btn || !this.layer.contains(btn)) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;

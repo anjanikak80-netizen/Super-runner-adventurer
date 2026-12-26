@@ -98,6 +98,7 @@ export function installPhysics(GameRun) {
       if (p.shootCd > 0) p.shootCd = Math.max(0, p.shootCd - dt);
       if (p.axeTimer > 0) p.axeTimer = Math.max(0, p.axeTimer - dt);
       if (p.axeCd > 0) p.axeCd = Math.max(0, p.axeCd - dt);
+      if (p.weaponCd > 0) p.weaponCd = Math.max(0, p.weaponCd - dt);
       if (p.shieldAura > 0) p.shieldAura = Math.max(0, p.shieldAura - dt);
       if (p.shieldTimer > 0) {
         p.shieldTimer -= dt;
@@ -142,7 +143,16 @@ export function installPhysics(GameRun) {
       const actionPressed = inp.wasPressed(B.action);
 
       if (actionPressed) {
-        if (p.shootTimer > 0 && p.shootCd <= 0) {
+        if (p.currentWeapon && p.weaponCd <= 0) {
+          switch (p.currentWeapon) {
+            case 'pistol': this.fireShot(p); p.weaponCd = 0.35; break;
+            case 'axe': this.swingAxe(p); p.weaponCd = 0.5; break;
+            case 'bomb': this.throwBomb(p); p.weaponCd = 0.8; break;
+            case 'arrow': this.fireArrow(p); p.weaponCd = 0.3; break;
+            case 'spear': this.throwSpear(p); p.weaponCd = 0.6; break;
+            default: break;
+          }
+        } else if (p.shootTimer > 0 && p.shootCd <= 0) {
           this.fireShot(p);
           p.shootCd = 0.32;
         } else if (p.axeTimer > 0 && p.axeCd <= 0) {
@@ -461,10 +471,12 @@ export function installPhysics(GameRun) {
         } else {
           tr.armTimer -= dt;
           if (tr.armTimer <= 0) {
-            let boom = false;
-            for (const m of this.monsters) {
-              if (m.dead) continue;
-              if (Math.abs(m.x - tr.x) < 34 + m.w / 2 && Math.abs((m.y - m.h * 0.5) - (tr.y - 16)) < 58) { boom = true; break; }
+            let boom = !!tr.forceExplode;
+            if (!boom) {
+              for (const m of this.monsters) {
+                if (m.dead) continue;
+                if (Math.abs(m.x - tr.x) < 34 + m.w / 2 && Math.abs((m.y - m.h * 0.5) - (tr.y - 16)) < 58) { boom = true; break; }
+              }
             }
             if (!boom && this.boss && this.bossActive()) {
               if (Math.abs(this.boss.x - tr.x) < 104 && tr.y > this.boss.y - 235) boom = true;
@@ -529,8 +541,25 @@ export function installPhysics(GameRun) {
         s.life -= dt;
         s.x += s.vx * dt;
         s.y += s.vy * dt;
-        s.vy += 200 * dt;
+        s.vy += (s.gravity != null ? s.gravity : 200) * dt;
         s.rot = (s.rot || 0) + dt * 8;
+        // bomb: explode on ground/enemy/timeout
+        if (s.kind === 'bomb') {
+          let explode = false;
+          const targets = [...this.monsters, ...(this.boss ? [this.boss] : []), ...(this.bossMinions || [])];
+          for (const m of targets) {
+            if (!m || m.dead) continue;
+            if (Math.abs(m.x - s.x) < (m.w || 40) * 0.6 + s.r && Math.abs(m.y - 20 - s.y) < (m.h || 40) * 0.6 + s.r) { explode = true; break; }
+          }
+          if (!explode && s.vy > 0) {
+            const land = this.groundBelow(s.x, s.y - 6);
+            if (land != null && s.y >= land - s.r) explode = true;
+          }
+          if (!explode && s.life <= 0.1) explode = true;
+          if (explode) { this.explodeBomb(s); continue; }
+          if (s.x < -80 || s.x > this.level.width + 80 || s.y < -120 || s.y > VIEW_H + 120) s.gone = true;
+          continue;
+        }
         // hit monsters/boss
         const targets = [...this.monsters, ...(this.boss ? [this.boss] : []), ...(this.bossMinions || [])];
         for (const m of targets) {
