@@ -13,6 +13,7 @@ import {
   esc, fmtNum, iconTag, paintIcons, MEDAL_EMOJI, clamp01, getNextLevelAfter
 } from './ui-helpers.js';
 import { fetchLeaderboard } from './cloud.js';
+import { fetchChatMessages, sendChatMessage, subscribeChatMessages, unsubscribeChat } from './auth.js';
 
 const WORLD_EMOJI = ['🌴', '🏜️', '❄️', '🌋', '🌊', '🏰', '👑'];
 const WORLD_COORDS = [
@@ -273,7 +274,7 @@ export function installMenuScreens(UI) {
           <div class="tut-extra">
             <div class="panel"><b>🎯 Tujuan Level</b>Kumpulkan harta, selesaikan misi utama &amp; sampingan, lalu capai portal cahaya. Di level bos, kalahkan bos, buka peti besar, lalu masuk portal.</div>
             <div class="panel"><b>💰 Harta &amp; Hadiah</b>Koin, permata, peti, relik tersembunyi, dan misi memberi XP, koin, serta medali Bronze sampai Legendary Treasure (★ Ability Master di 3 Star Core).</div>
-            <div class="panel"><b>🤝 Team &amp; Arcade</b>Co-op: sentuh teman pingsan untuk membangkitkan, buka gerbang dengan 2 sakelar, dapatkan bonus tim. Arcade: 2–4 pemain bergiliran mengejar skor tertinggi.</div>
+            <div class="panel"><b>🤝 Team &amp; Arcade</b>Co-op: sentuh teman pingsan untuk membangkitkan, buka gerbang dengan 2 sakelar, dapatkan bonus tim. Arcade: 2–6 pemain bergiliran mengejar skor tertinggi.</div>
           </div>
         </div>
         <div class="modal-foot">
@@ -514,7 +515,7 @@ export function installMenuScreens(UI) {
       const sessionId = app.arcade.sessionId;
       let body;
       if (!scores.length) {
-        body = `<div class="empty-panel"><span class="ee">🏆</span>Belum ada skor arcade.<br/>Ajak 2–4 pemain bergiliran dalam Arcade Challenge untuk mengisi papan peringkat lokal ini!</div>`;
+        body = `<div class="empty-panel"><span class="ee">🏆</span>Belum ada skor arcade.<br/>Ajak 2–6 pemain bergiliran dalam Arcade Challenge untuk mengisi papan peringkat lokal ini!</div>`;
       } else {
         const rows = scores.map((rec, i) => {
           const title = typeof rec.title === 'string' ? { name: rec.title, color: '#ffe27a', icon: '💎' } : (rec.title || { name: 'Treasure Hunter', color: '#ffe9a8', icon: '💎' });
@@ -588,6 +589,96 @@ export function installMenuScreens(UI) {
           <thead><tr><th>#</th><th>Pemain</th><th>Karakter</th><th>Gelar</th><th style="text-align:right">Skor</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>`;
+    },
+
+    // ------------------------------------------------------------
+    // Chatroom (Supabase realtime)
+    // ------------------------------------------------------------
+    async render_chat() {
+      const app = this.app;
+      const user = app.user;
+      const name = user ? (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name) || user.email || 'Petualang') : 'Tamu';
+      const avatar = user ? (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) : null;
+      const avatarHtml = avatar
+        ? '<img src="' + esc(avatar) + '" alt="" style="width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:4px" />'
+        : '';
+      const userBadge = user
+        ? '<span class="chip cyan">' + avatarHtml + esc(name) + '</span><button class="btn btn-ghost btn-sm" id="chatLogout">Keluar</button>'
+        : '<button class="btn btn-primary btn-sm" id="chatLogin">Login Google</button>';
+      const inputDisabled = user ? '' : 'disabled';
+
+      this.root.innerHTML = '<div class="screen modal-screen"><div class="modal wide pop chat-modal">'
+        + '<div class="modal-head">'
+        + '<div><div class="modal-title">CHATROOM PETUALANG</div><div class="modal-sub">Ngobrol dengan pemain lain secara real-time. Login Google untuk mengirim pesan.</div></div>'
+        + '<div class="brief-best" style="justify-content:flex-end">' + userBadge + '</div>'
+        + '</div>'
+        + '<div class="modal-body" style="display:flex;flex-direction:column;gap:8px">'
+        + '<div id="chatMessages" class="chat-messages" style="flex:1;min-height:360px;max-height:420px;overflow-y:auto;padding:10px;background:rgba(10,7,28,0.55);border-radius:12px;border:1px solid rgba(125,243,255,0.25)"></div>'
+        + '<div style="display:flex;gap:8px;align-items:center">'
+        + '<input id="chatInput" type="text" maxlength="240" placeholder="' + (user ? 'Tulis pesan...' : 'Login Google untuk chat') + '" ' + inputDisabled + ' style="flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(125,243,255,0.35);background:rgba(18,12,45,0.8);color:#fff;font:700 14px var(--body)" />'
+        + '<button class="btn btn-primary" id="chatSend" ' + inputDisabled + '>Kirim</button>'
+        + '</div>'
+        + '<div class="muted" style="font:700 11px var(--body)">Pesan disimpan di Supabase dan muncul real-time untuk semua pemain.</div>'
+        + '</div>'
+        + '<div class="modal-foot">'
+        + '<button class="btn btn-secondary" id="chatBack">Kembali</button>'
+        + '<span class="spacer"></span>'
+        + '<button class="btn btn-ghost" id="chatRefresh">Muat Ulang</button>'
+        + '</div>'
+        + '</div></div>';
+
+      const messagesHost = () => this.root.querySelector('#chatMessages');
+      const renderMsg = (m) => {
+        const mine = !!(user && m.user_id && m.user_id === user.id);
+        const time = m.created_at ? new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+        const ava = m.avatar_url
+          ? '<img src="' + esc(m.avatar_url) + '" alt="" style="width:28px;height:28px;border-radius:50%;flex-shrink:0" />'
+          : '<span style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7df3ff,#ff8bd0);display:inline-flex;align-items:center;justify-content:center;font-size:14px">💬</span>';
+        return '<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;' + (mine ? 'flex-direction:row-reverse;' : '') + '">'
+          + ava
+          + '<div style="max-width:78%;background:' + (mine ? 'rgba(125,243,255,0.18)' : 'rgba(255,255,255,0.08)') + ';border:1px solid ' + (mine ? 'rgba(125,243,255,0.4)' : 'rgba(255,255,255,0.12)') + ';padding:8px 12px;border-radius:12px">'
+          + '<div style="font:800 12px var(--body);color:' + (mine ? '#7df3ff' : '#ffe27a') + ';margin-bottom:2px">' + esc(m.user_name || 'Petualang') + ' <span style="font:700 10px var(--body);color:var(--muted);margin-left:6px">' + esc(time) + '</span></div>'
+          + '<div style="font:700 14px var(--body);color:#fff;white-space:pre-wrap;word-break:break-word">' + esc(m.text || '') + '</div>'
+          + '</div></div>';
+      };
+      const loadMessages = async () => {
+        const host = messagesHost();
+        if (!host) return;
+        host.innerHTML = '<div class="muted" style="text-align:center;padding:20px">Memuat pesan...</div>';
+        const rows = await fetchChatMessages(60);
+        if (rows === null) {
+          host.innerHTML = '<div class="muted" style="text-align:center;padding:20px">Chat belum bisa dimuat. Pastikan tabel chat_messages ada di Supabase.</div>';
+          return;
+        }
+        host.innerHTML = (rows.map(renderMsg).join('')) || '<div class="muted" style="text-align:center;padding:20px">Belum ada pesan. Mulai percakapan!</div>';
+        host.scrollTop = host.scrollHeight;
+      };
+      await loadMessages();
+
+      if (this._chatChannel) { unsubscribeChat(this._chatChannel); this._chatChannel = null; }
+      this._chatChannel = subscribeChatMessages((m) => {
+        const host = messagesHost();
+        if (!host) return;
+        if (host.querySelector('.muted')) host.innerHTML = '';
+        host.insertAdjacentHTML('beforeend', renderMsg(m));
+        host.scrollTop = host.scrollHeight;
+      });
+
+      this.bind('#chatBack', () => { if (this._chatChannel) { unsubscribeChat(this._chatChannel); this._chatChannel = null; } app.actions.closeSub(); });
+      this.bind('#chatRefresh', () => loadMessages());
+      this.bind('#chatLogin', () => app.actions.googleLogin());
+      this.bind('#chatLogout', () => app.actions.googleLogout());
+      const send = async () => {
+        const input = this.root.querySelector('#chatInput');
+        if (!input) return;
+        const val = input.value;
+        if (!val.trim()) return;
+        const ok = await sendChatMessage(app.user, val);
+        if (ok) input.value = '';
+      };
+      this.bind('#chatSend', send);
+      const inputEl = this.root.querySelector('#chatInput');
+      if (inputEl) inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
     }
   });
 }

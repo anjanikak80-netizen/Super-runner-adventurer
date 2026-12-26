@@ -286,7 +286,7 @@ export class UI {
           <span class="chip purple">👾 16 Monster</span>
           <span class="chip">👑 7 Bos Tiga Fase</span>
           <span class="chip">🤝 Co-op 2 Pemain</span>
-          <span class="chip">🏆 Arcade 2–4 Pemain</span>
+          <span class="chip">🏆 Arcade 2–6 Pemain</span>
         </div>
         <button class="btn btn-primary btn-lg splash-start" id="splashStart">▶ MULAI PETUALANGAN</button>
         <div class="splash-hint">Tekan <span class="key">Enter</span> atau ketuk tombol untuk memulai</div>
@@ -320,15 +320,17 @@ export class UI {
         <div class="menu-list">
           ${btn('mPlay', '🚀', 'PLAY', 'Mulai petualangan solo', 'primary')}
           ${btn('mTeam', '🤝', 'TEAM ADVENTURE', 'Co-op lokal 2 pemain dalam satu perangkat', 'team')}
-          ${btn('mArcade', '🏆', 'ARCADE CHALLENGE', 'Kompetisi bergantian 2–4 pemain', 'arcade')}
+          ${btn('mArcade', '🏆', 'ARCADE CHALLENGE', 'Kompetisi bergantian 2–6 pemain', 'arcade')}
           ${btn('mChars', '🧙', 'CHARACTER', 'Lihat dan pilih karakter favoritmu')}
           ${btn('mMap', '🗺️', 'WORLD MAP', '7 dunia • 21 level • 7 bos')}
           ${btn('mCollect', '💎', 'COLLECTION', 'Item, relik, dan koleksi harta')}
           ${btn('mSettings', '⚙️', 'SETTINGS', 'Musik, suara, dan kontrol')}
         </div>
         <div class="menu-foot">
+          <button class="btn btn-ghost btn-sm" id="mGoogle">${app.user ? '🚪 Logout Google' : '🔐 Login Google'}</button>
           <button class="btn btn-ghost btn-sm" id="mShop">⚔️ Toko Senjata</button>
           <button class="btn btn-ghost btn-sm" id="mScores">🏅 Papan Skor</button>
+          <button class="btn btn-ghost btn-sm" id="mChat">💬 Chatroom</button>
           <button class="btn btn-ghost btn-sm" id="mAch">🎖️ Pencapaian</button>
           <button class="btn btn-ghost btn-sm" id="mTut">❓ Tutorial</button>
         </div>
@@ -375,9 +377,11 @@ export class UI {
     this.bind('#mCollect', () => this.app.actions.openCollection());
     this.bind('#mSettings', () => this.app.actions.openSettings('menu'));
     this.bind('#mScores', () => this.app.actions.openScoreboard('menu'));
+    this.bind('#mChat', () => this.app.actions.openChat());
     this.bind('#mAch', () => this.app.actions.openAchievements('menu'));
     this.bind('#mTut', () => this.app.actions.openTutorial('menu'));
     this.bind('#mShop', () => this.app.actions.openShop());
+    this.bind('#mGoogle', () => { if (app.user) app.actions.googleLogout(); else app.actions.googleLogin(); });
     this.bind('#mContinue', () => this.app.actions.startLevel(next.worldIndex, next.levelIndex));
   }
 }

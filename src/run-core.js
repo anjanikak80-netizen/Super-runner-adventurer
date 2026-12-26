@@ -55,9 +55,10 @@ export class GameRun {
     this.level = generateLevel(this.levelDef, { arcade: this.arcade, seed });
     this.world = this.level.world;
     this.theme = this.level.theme;
+    this.worldIndex = this.level.worldIndex;
+    this.levelVariant = (this.worldIndex * 3 + (this.level.levelIndex || 0)) % 4;
     this.levelId = this.level.id;
     this.levelName = this.arcade ? 'Jungle Rush' : this.levelDef.name;
-    this.worldIndex = this.level.worldIndex;
     this.levelIndex = this.level.levelIndex;
     this.isBossLevel = this.level.isBoss;
     this.mastered = (profile?.starCores || 0) >= 3;

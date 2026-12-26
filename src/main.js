@@ -12,6 +12,7 @@ import { SoundManager } from './audio.js';
 import { Input } from './input.js';
 import { TouchControls } from './touch.js';
 import { submitArcadeScore } from './cloud.js';
+import { getCurrentUser, onAuthChange, signInWithGoogle, signOut } from './auth.js';
 import { UI, firstAdventureLevel, suggestedWorld } from './ui.js';
 import { esc, fmtNum, getNextLevelAfter } from './ui-helpers.js';
 import { GameRun } from './run.js';
@@ -28,6 +29,7 @@ input.attach();
 const app = {
   profile, audio, input,
   screen: 'splash', paused: false,
+  user: null,
   playMode: 'solo', charMode: 'solo', charSlot: 0,
   chars: {
     p1: isCharacterUnlocked(profile, profile.selectedP1) ? profile.selectedP1 : 'max',
@@ -79,8 +81,8 @@ function renderAttract(t) {
   const pal = world.palette;
   const cam = (t * 20) % 2000;
   const gy = GROUND_Y;
-  drawBackground(ctx, theme, cam, t);
-  drawWeather(ctx, theme, t);
+  drawBackground(ctx, theme, cam, t, 0);
+  drawWeather(ctx, theme, t, 0);
   // ground strip
   const g = ctx.createLinearGradient(0, gy + 10, 0, VIEW_H);
   g.addColorStop(0, pal.groundDark); g.addColorStop(0.32, pal.ground); g.addColorStop(1, '#17122e');
@@ -106,7 +108,7 @@ function renderAttract(t) {
   glow(ctx, 1068, gy - 46, 140, '#fff2c0', 0.13);
   drawCharacter(ctx, p2.id === p1.id ? 'luna' : p2.id, 1120, gy, 'idle', t * 0.9 + 1.3, { facing: -1, scale: 1.04 });
   drawCharacter(ctx, p1.id, 1032, gy, (Math.floor(t * 0.35) % 3 === 0) ? 'win' : 'idle', t, { facing: -1, scale: 1.2 });
-  drawForeground(ctx, theme, cam, t);
+  drawForeground(ctx, theme, cam, t, 0);
 }
 
 // ---------- saving adventure results ----------
@@ -506,6 +508,27 @@ Object.assign(actions, {
     syncInput();
   },
 
+  openChat() {
+    click('click');
+    app.returnTo = 'menu';
+    app.attractTheme = 'temple';
+    ui.show('chat');
+    syncInput();
+  },
+
+  async googleLogin() {
+    click('click');
+    try { await signInWithGoogle(); } catch (e) { console.warn(e); }
+  },
+
+  async googleLogout() {
+    click('back');
+    try { await signOut(); } catch (e) { console.warn(e); }
+    app.user = null;
+    ui.show('menu');
+    syncInput();
+  },
+
   buyWeapon(id) {
     const pr = app.profile;
     const weapon = getWeapon(id);
@@ -703,6 +726,9 @@ function loop(now) {
 
 // expose a small debug handle for automated checks
 window.__SRA__ = { app, ui, actions, audio, input, touch, xpLevel, fmtNum, getItemInfo };
+
+getCurrentUser().then((u) => { app.user = u; try { ui.show(ui.current || 'splash'); } catch { /* ignore */ } }).catch(() => {});
+onAuthChange((u) => { app.user = u; try { if (ui.current === 'menu' || ui.current === 'chat') ui.show(ui.current); } catch { /* ignore */ } });
 
 ui.show('splash');
 requestAnimationFrame(loop);

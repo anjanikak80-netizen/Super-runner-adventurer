@@ -504,7 +504,7 @@ function drawTemple(ctx, camX, t, p) {
 
 const DRAWERS = { jungle: drawJungle, desert: drawDesert, ice: drawIce, dragon: drawDragon, sea: drawSea, castle: drawCastle, temple: drawTemple };
 
-export function drawBackground(ctx, theme, camX, t) {
+export function drawBackground(ctx, theme, camX, t, variant = 0) {
   const p = PALS[theme] || PALS.jungle;
   ctx.save();
   (DRAWERS[theme] || drawJungle)(ctx, camX, t, p);
@@ -512,6 +512,18 @@ export function drawBackground(ctx, theme, camX, t) {
   const v = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   v.addColorStop(0, 'rgba(15,10,45,0.16)'); v.addColorStop(0.22, 'rgba(15,10,45,0)'); v.addColorStop(0.86, 'rgba(15,10,45,0)'); v.addColorStop(1, 'rgba(15,10,45,0.28)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  // per-level mood tint so each level feels different
+  const moods = [
+    'rgba(0,0,0,0)',
+    'rgba(255,170,90,0.16)',
+    'rgba(90,140,255,0.18)',
+    'rgba(120,220,170,0.16)'
+  ];
+  if (variant > 0) {
+    const mg = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    mg.addColorStop(0, moods[variant]); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = mg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
   ctx.restore();
 }
 
@@ -526,7 +538,7 @@ function weatherPoints(theme) {
   return arr;
 }
 
-export function drawWeather(ctx, theme, t) {
+export function drawWeather(ctx, theme, t, variant = 0) {
   const pts = weatherPoints(theme);
   ctx.save();
   if (theme === 'jungle') {
@@ -602,7 +614,7 @@ export function drawWeather(ctx, theme, t) {
 }
 
 // Extra foreground layer drawn after main entities for depth (leaves, bubbles, etc.).
-export function drawForeground(ctx, theme, camX, t) {
+export function drawForeground(ctx, theme, camX, t, variant = 0) {
   ctx.save();
   if (theme === 'jungle') {
     for (let i = 0; i < 4; i++) {

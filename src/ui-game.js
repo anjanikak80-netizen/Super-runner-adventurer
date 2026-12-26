@@ -356,7 +356,7 @@ export function installGameScreens(UI) {
       const app = this.app, pr = app.profile;
       const unlocked = getUnlockedCharacters(pr).filter((c) => c.unlocked);
       const src = params.draft || app.arcadeDraft || this._arcDraft;
-      const count = Math.max(2, Math.min(4, Number(params.count ?? src?.count ?? 2)));
+      const count = Math.max(2, Math.min(6, Number(params.count ?? src?.count ?? 2)));
       const players = [];
       for (let i = 0; i < count; i++) {
         const prev = src?.players?.[i];
@@ -386,16 +386,16 @@ export function installGameScreens(UI) {
         <div class="modal-head">
           <div>
             <div class="modal-title">🏆 ARCADE CHALLENGE</div>
-            <div class="modal-sub">Kompetisi bergantian 2–4 pemain di satu perangkat. Setiap pemain mendapat tantangan hutan yang sama — skor tertinggi menjadi juara!</div>
+            <div class="modal-sub">Kompetisi bergantian 2–6 pemain di satu perangkat. Setiap pemain mendapat tantangan hutan yang sama — skor tertinggi menjadi juara!</div>
           </div>
-          <div class="brief-best" style="justify-content:flex-end"><span class="chip purple">👥 2–4 Pemain</span><span class="chip">⏳ ${ARCADE_CONFIG.timeLimit} detik / pemain</span></div>
+          <div class="brief-best" style="justify-content:flex-end"><span class="chip purple">👥 2–6 Pemain</span><span class="chip">⏳ ${ARCADE_CONFIG.timeLimit} detik / pemain</span></div>
         </div>
         <div class="modal-body">
           <div class="arcade-setup-grid">
             <div class="panel">
               <div class="section-label">👥 Jumlah Pemain</div>
               <div class="count-row">
-                ${[2, 3, 4].map((n) => `<button class="count-pill ${n === count ? 'active' : ''}" data-count="${n}">${n}</button>`).join('')}
+                ${[2, 3, 4, 5, 6].map((n) => `<button class="count-pill ${n === count ? 'active' : ''}" data-count="${n}">${n}</button>`).join('')}
                 <span class="muted" style="font:700 12px var(--body)">pemain akan bergiliran</span>
               </div>
               <div class="section-label">📝 Nama &amp; Karakter</div>

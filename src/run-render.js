@@ -29,8 +29,8 @@ export function installRender(GameRun) {
     render(ctx) {
       const t = this.t, cam = this.camX;
       ctx.clearRect(0, 0, VIEW_W, VIEW_H);
-      drawBackground(ctx, this.theme, cam, t);
-      drawWeather(ctx, this.theme, t);
+      drawBackground(ctx, this.theme, cam, t, this.levelVariant);
+      drawWeather(ctx, this.theme, t, this.levelVariant);
       ctx.save();
       if (this.shakeT > 0 && this.shakeMag > 0) {
         const k = Math.min(1, this.shakeT * 8) * this.shakeMag * 0.55;
@@ -43,7 +43,7 @@ export function installRender(GameRun) {
       this.drawBossWorld(ctx, cam, t);
       this.drawActors(ctx, t);
       ctx.restore();
-      drawForeground(ctx, this.theme, cam, t);
+      drawForeground(ctx, this.theme, cam, t, this.levelVariant);
       if (this.theme === 'castle') this.drawDarkness(ctx);
       this.drawOverlayHud(ctx, t);
     },

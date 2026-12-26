@@ -474,6 +474,10 @@ export function installMechanics(GameRun) {
       this.floatText(m.x, m.y - m.h - 16, '+100', '#ffe27a', 16);
       this.playSfx('defeat', 'defeat', 0.055);
       this.spawnParticles(m.x, m.y - m.h * 0.5, { count: 16, colors: [m.def.color, '#ffe27a', '#ffffff'], speed: 260, life: 0.6, size: 6, gravity: 420, type: 'star' });
+      if (owner && (owner.weaponBonus || 0) > 0) {
+        this.spawnParticles(m.x, m.y - m.h * 0.5, { count: 12, colors: ['#ffe27a', '#ff8bd0', '#7df3ff', '#ffffff'], speed: 320, life: 0.75, size: 7, gravity: 260, type: 'star' });
+        this.spawnParticles(m.x, m.y - m.h * 0.5, { count: 8, colors: [owner.char?.colors?.main || '#ffd166', '#ffffff'], speed: 200, life: 0.45, size: 5, gravity: 180 });
+      }
       this.addShake(m.elite ? 6 : 3, 0.18);
       this.updateMissions();
     },
