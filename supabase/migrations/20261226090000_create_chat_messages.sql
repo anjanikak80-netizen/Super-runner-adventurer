@@ -10,6 +10,9 @@ create table if not exists public.chat_messages (
 
 alter table public.chat_messages enable row level security;
 
+grant select on public.chat_messages to anon, authenticated;
+grant insert on public.chat_messages to authenticated;
+
 -- Semua orang (termasuk anon) bisa membaca pesan.
 drop policy if exists "chat_read_all" on public.chat_messages;
 create policy "chat_read_all" on public.chat_messages
