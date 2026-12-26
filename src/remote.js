@@ -45,12 +45,14 @@ export function send(ch, payload) {
   }
 }
 
-export function onMessage(ch, cb) {
+export function onMessage(ch, cb, onStatus) {
   if (!ch) return null;
   try {
     return ch.on('broadcast', { event: 'msg' }, (m) => {
       try { cb(m && m.payload); } catch { /* ignore */ }
-    }).subscribe();
+    }).subscribe((status) => {
+      try { if (onStatus) onStatus(status); } catch { /* ignore */ }
+    });
   } catch {
     return null;
   }

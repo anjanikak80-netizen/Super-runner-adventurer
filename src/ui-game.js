@@ -424,6 +424,7 @@ export function installGameScreens(UI) {
         <div class="modal-foot">
           <button class="btn btn-ghost" id="arcBack">← Menu Utama</button>
           <span class="spacer"></span>
+          <button class="btn btn-secondary" id="arcRemote">📱 Main Jarak Jauh</button>
           <button class="btn btn-secondary" id="arcScores">🏅 Papan Skor</button>
           <button class="btn btn-primary" id="arcStart2">▶ Mulai!</button>
         </div>
@@ -458,6 +459,7 @@ export function installGameScreens(UI) {
       this.bind('#arcStart', start);
       this.bind('#arcStart2', start);
       this.bind('#arcScores', () => app.actions.openScoreboard('arcade', this._arcDraft));
+      this.bind('#arcRemote', () => app.actions.openRemote());
       this.bind('#arcBack', () => app.actions.enterMenu());
     },
 

@@ -425,8 +425,30 @@ Object.assign(actions, {
   afterResultNext() {
     const s = app.lastResult;
     if (!s) { actions.enterMenu(); return; }
-    const next = getNextLevelAfter(s, app.profile);
+    // pastikan level yang baru selesai tercatat cleared agar level berikutnya terbuka
+    try {
+      if (s.levelId && !(app.profile.levels[s.levelId] && app.profile.levels[s.levelId].cleared)) {
+        app.profile.levels[s.levelId] = { cleared: true, bestScore: s.score || 0, bestTime: s.time || 0, bestMedal: s.medal && s.medal.id, clears: 1 };
+        save();
+      }
+    } catch { /* ignore */ }
+    let next = getNextLevelAfter(s, app.profile);
+    if (!next) {
+      // fallback: ambil level berikutnya secara berurutan jika tersedia
+      const cur = LEVELS.find((l) => l.id === s.levelId);
+      if (cur) {
+        const cand = LEVELS[cur.index + 1];
+        if (cand) {
+          if (cand.worldIndex >= (app.profile.worldsUnlocked || 1)) {
+            app.profile.worldsUnlocked = cand.worldIndex + 1;
+            save();
+          }
+          if (isLevelUnlocked(app.profile, cand)) next = cand;
+        }
+      }
+    }
     if (next) {
+      app.playMode = s.coop ? 'team' : 'solo';
       actions.startLevel(next.worldIndex, next.levelIndex);
       return;
     }
